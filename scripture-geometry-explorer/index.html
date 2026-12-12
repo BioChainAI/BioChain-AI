@@ -187,8 +187,8 @@ const PALS={
  mono:{name:'Monochrome (shape only)',a:'#f1f5f9',b:'#cbd5e1',c:'#e2e8f0',d:'#94a3b8',e:'#f8fafc',f:'#cbd5e1',g:'#e2e8f0',floor:'#0a0a0a',grid:'#333333'}};
 const DEF={mode:'walk',primary:'see',palette:'standard',labels:'all',motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduced':'full',text:'normal',sound:'off'};
 let S={...DEF},fresh=true;
-try{fresh=!localStorage.getItem('scripture-geometry/settings');Object.assign(S,JSON.parse(localStorage.getItem('scripture-geometry/settings')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('scripture-geometry/settings',JSON.stringify(S))}catch(e){}};
+try{fresh=!localStorage.getItem('biochain.scripture-geometry.settings');Object.assign(S,JSON.parse(localStorage.getItem('biochain.scripture-geometry.settings')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('biochain.scripture-geometry.settings',JSON.stringify(S))}catch(e){}};
 const SETS=[
  ['mode','How to move',{walk:'Walk freely',tour:'Guided tour',text:'Text only'}],
  ['primary','First channel to open',{see:'See',read:'Read',struct:'Structure'}],

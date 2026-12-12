@@ -25,13 +25,13 @@
    "date": "2026-12-12",
    "parent": "0.2.0",
    "files": {
-    "index.html": "bba18dfd8f5e6b8d03aa195064ad71b83446ee14ff9127019878f86a95740a3c",
+    "index.html": "222082deeeecfce812c51ceaa95b2f0057ffaf98c6e370ce3667a6385eab3738",
     "verify.mjs": "fcc1401cb920955dd3d940752750921943f657cd539c8bd6f71863f8d3b7bef2"
    },
    "changes": [
     "First release in the repositories: one root copy here and pinned copies in SHD-CCP and Ebayednoob.",
     "The version and the root are stamped in the page (manifest, SHDCCP_EXPLORER.version and .root, and a line under Calibrate).",
-    "The settings key is now scripture-geometry/settings in localStorage (was sge-settings), a namespace shared by every copy on the same origin."
+    "The settings key is now biochain.scripture-geometry.settings in localStorage (was sge-settings): it carries the root's (BioChain-AI's) storage prefix, and is shared by every copy on the same origin."
    ],
    "sources": [
     {
