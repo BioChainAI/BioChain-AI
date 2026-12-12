@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripture geometry explorer</title>
+<meta name="claude:search" content="A first-person 3D hall that shows how written language can be drawn as geometry: letters as points on a ring, words as paths, Bible verses as 64-bit address tiles, the books of four canons on a cube, and five data modes as Platonic solids. Each exhibit is shown three ways at once, as a shape, as plain words and as a structured record, with settings for different ways of seeing. Dark gallery you walk through like a museum or a game level.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&family=Noto+Sans+Hebrew:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#020617;--panel:#0b1222f2;--line:rgba(34,211,238,.18);--line2:rgba(34,211,238,.42);--ink:#e2e8f0;--muted:#94a3b8;--cyan:#22d3ee;--fuchsia:#e879f9;--amber:#fbbf24;--emerald:#34d399;--rose:#fb7185;--mono:'Fira Code',ui-monospace,monospace;--fs:16px}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+body.large{--fs:18px}
+button,select,input{font:inherit;color:inherit}
+button{background:#0f1a30;border:1px solid var(--line2);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--cyan)}
+button[aria-pressed=true],button.on{background:#0e3a4a;border-color:var(--cyan);color:#fff}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+select,input{background:#0a1426;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px}
+code,pre,.mono{font-family:var(--mono)}
+pre{overflow:auto;background:#050b18;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;line-height:1.5;max-height:46vh}
+h1,h2,h3{line-height:1.1;margin:0}
+a{color:var(--cyan)}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#hud{position:fixed;left:16px;top:14px;right:420px;pointer-events:none;display:flex;flex-direction:column;gap:4px}
+#hud h1{font-size:clamp(20px,2.6vw,32px);font-weight:700;letter-spacing:-.01em}
+#hud p{margin:0;color:var(--muted);font-size:14px}
+#where{color:var(--cyan);font-weight:600}
+#panel{position:fixed;right:12px;top:12px;bottom:84px;width:392px;background:var(--panel);border:1px solid var(--line2);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(6px)}
+#panel header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+#panel header h2{font-size:22px}
+#pnum{color:var(--muted);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;border:1px solid;border-radius:999px;padding:1px 8px}
+.tag.ESTABLISHED{color:var(--emerald)}.tag.DEFINITION{color:var(--cyan)}.tag.COMPUTED{color:var(--amber)}.tag.HEURISTIC{color:var(--fuchsia)}.tag.OPEN{color:var(--rose)}.tag.INTERPRETIVE{color:#c084fc}
+#controls{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#controls:empty{display:none}
+#controls label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+#controls .row{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+#controls button{padding:6px 10px}
+[role=tablist]{display:flex;gap:4px;padding:8px 12px 0}
+[role=tab]{flex:1;border-radius:10px 10px 0 0;border-bottom:none;padding:6px 8px;font-size:15px}
+[role=tab][aria-selected=true]{background:#0e3a4a;border-color:var(--cyan);color:#fff}
+#tabbody{flex:1;overflow:auto;padding:12px 16px 16px;border-top:1px solid var(--line2)}
+#tabbody ul{padding-left:18px;margin:6px 0}#tabbody li{margin:4px 0}
+#tabbody p{margin:0 0 10px}
+.chk{color:var(--emerald)}.bad{color:var(--rose)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:8px 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+.bits{display:flex;height:30px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:4px 0 10px;font-size:11px}
+.bits span{display:flex;align-items:center;justify-content:center;color:#020617;font-weight:600;overflow:hidden;white-space:nowrap;border-right:1px solid #020617}
+#bar{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:4px}
+#bar button{flex:none;background:#0b1222e6}
+#bar .sp{flex:1}
+#pad{display:none;gap:4px}
+#announce{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.veil{position:fixed;inset:0;background:rgba(2,6,23,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.veil[hidden]{display:none}
+.card{background:#0b1222;border:1px solid var(--line2);border-radius:18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:24px}
+.card h2{font-size:clamp(26px,4vw,40px);letter-spacing:-.01em;margin-bottom:10px}
+.card p{color:#cbd5e1;max-width:66ch}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0}
+.choices button{text-align:left;padding:14px;display:flex;flex-direction:column;gap:4px;min-height:96px}
+.choices b{font-size:18px}.choices small{color:var(--muted);font-size:14px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin:12px 0}
+.set fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0}
+.set legend{color:var(--muted);font-size:14px;padding:0 4px}
+.set .opts{display:flex;flex-wrap:wrap;gap:6px}
+.set .opts button{padding:6px 10px;font-size:15px}
+#textonly{position:fixed;inset:0;overflow:auto;padding:24px 16px 90px;display:none}
+#textonly .doc{max-width:860px;margin:0 auto}
+#textonly section{border-top:1px solid var(--line2);padding:18px 0}
+#textonly h2{font-size:26px;margin-bottom:8px}
+body.text #stage,body.text #panel,body.text #hud{display:none}
+body.text #textonly{display:block}
+body.text .only3d{display:none}
+@media(max-width:820px){
+ #hud{right:16px}#hud p{display:none}
+ #panel{left:8px;right:8px;width:auto;top:auto;bottom:70px;height:46vh}
+ #panel.min{height:auto}#panel.min #tabbody,#panel.min [role=tablist],#panel.min #controls{display:none}
+ #pad{display:flex}
+}
+@media(max-width:820px){.sl,#sbtns,[data-mv=l],[data-mv=r]{display:none!important}#bar button{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="stage" class="only3d" aria-label="Three-dimensional hall. Every exhibit is also described in the panel."></div>
+<div id="hud"><h1>Scripture geometry explorer</h1><p><span id="where">Threshold</span> · drag to look, W A S D or arrows to walk, 1 to 6 to jump, click an object to inspect it</p></div>
+
+<aside id="panel" aria-label="Exhibit panel">
+ <header><div id="pnum"></div><h2 id="ptitle"></h2><div class="tags" id="ptags"></div></header>
+ <div id="controls"></div>
+ <div role="tablist" aria-label="Channels">
+  <button role="tab" id="t-see" aria-controls="tabbody" aria-selected="true">See</button>
+  <button role="tab" id="t-read" aria-controls="tabbody" aria-selected="false">Read</button>
+  <button role="tab" id="t-struct" aria-controls="tabbody" aria-selected="false">Structure</button>
+ </div>
+ <div id="tabbody" role="tabpanel" tabindex="0"></div>
+</aside>
+
+<main id="textonly" aria-label="Text and structure view"><div class="doc" id="tdoc"></div></main>
+
+<nav id="bar" aria-label="Stations">
+ <button id="prev" aria-label="Previous station">‹</button>
+ <span id="sbtns" style="display:flex;gap:6px"></span>
+ <button id="next" aria-label="Next station">›</button>
+ <span id="pad" class="only3d"><button data-mv="f" aria-label="Walk forward">▲</button><button data-mv="b" aria-label="Walk back">▼</button><button data-mv="l" aria-label="Turn left">◀</button><button data-mv="r" aria-label="Turn right">▶</button></span>
+ <span class="sp"></span>
+ <button id="mini" class="only3d" aria-label="Show or hide the panel">Panel</button>
+ <button id="calib">Calibrate</button>
+</nav>
+<div id="announce" aria-live="polite"></div>
+
+<div class="veil" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="ih">
+ <div class="card">
+  <h2 id="ih">Language, drawn as geometry</h2>
+  <p>This hall walks from a single letter up to the whole canon. A letter becomes a point, a word becomes a path, a verse becomes an address in a box, a book becomes a journey on a cube, and every record becomes one of five shapes of data.</p>
+  <p>People picture things differently, and AI agents read structure instead of pixels. So every exhibit is given three ways at once: <b>See</b> (shape, place and colour, with shape always repeating what colour says), <b>Read</b> (plain sentences), and <b>Structure</b> (the SHD-CCP record an agent reads). Pick how you want to start. You can change it any time under Calibrate.</p>
+  <div class="choices">
+   <button data-start="walk"><b>Walk the hall</b><small>First person in 3D. Drag to look, keys or buttons to move.</small></button>
+   <button data-start="tour"><b>Guided tour</b><small>Glide from station to station with all labels on.</small></button>
+   <button data-start="text"><b>Read it</b><small>No 3D. The words and the records, station by station.</small></button>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">For agents: the machine-readable manifest is in <code>#shdccp-explorer-manifest</code>, and <code>window.SHDCCP_EXPLORER.describe()</code> returns the current exhibit as a record. Status: an introduction built on draft proposals. Each claim carries its epistemic tag, and no shape here certifies a meaning.</p>
+ </div>
+</div>
+
+<div class="veil" id="cal" hidden role="dialog" aria-modal="true" aria-labelledby="ch">
+ <div class="card">
+  <h2 id="ch">Calibrate your mind's eye</h2>
+  <p>These settings change how the same anchors are drawn for you. Nothing about the data changes. They are kept in this browser only.</p>
+  <div class="set" id="setbox"></div>
+  <p style="font-size:14px;color:var(--muted)">Agents calibrate the same way: <code>SHDCCP_EXPLORER.calibrate({mind:"agent",channels:["structure"]})</code>. The last station shows where your channels and an agent's overlap.</p>
+  <button id="calok">Done</button> <button id="reintro">Show the introduction</button>
+  <p style="font-size:13px;color:var(--muted);margin-top:14px">Version 0.3.0. The root copy is in <a href="https://github.com/BioChainAI/BioChain-AI/tree/main/scripture-geometry-explorer">BioChainAI/BioChain-AI</a>; its <code>VERSION.json</code> records every version and the sources each one was built from. Copies in SHD-CCP and Ebayednoob are pinned to it by SHA-256.</p>
+ </div>
+</div>
+
+<script type="application/json" id="shdccp-explorer-manifest">
+{"name":"Scripture geometry explorer","version":"0.3.0","root":{"repository":"BioChainAI/BioChain-AI","path":"scripture-geometry-explorer/","ledger":"scripture-geometry-explorer/VERSION.json"},"copies":["BioChainAI/SHD-CCP:scripture-geometry-explorer/","BioChainAI/Ebayednoob:Pages/Abrahamic Cube/scripture/explorer/"],"status":"introduction built on draft proposals; not a standard",
+ "channels":{"sight":"3D shape, position, colour with redundant shape coding","words":"plain-language description, mirrored to an aria-live region","structure":"SHD-CCP record (JSON) and 64-bit tile hex where one exists","sound":"optional pitch sequence for word paths"},
+ "anchors":{"letter":"alphabet:index","word":"normalized letter string","verse":"BIBLE-VERSE-1 verse key, tile & 0xFFFFFFFFFFFF","book":"Abrahamic Cube node id with w5, w7 and certificate gamma","mode":"five-modes Form range"},
+ "stations":["letters","words","verses","books","modes","match"],
+ "sources":["verse-tile-spec/BIBLE-VERSE-1_einstein_tile_profile.md","abrahamic-cube-scripture/PROPOSAL.md (placements.json, sha256 e1518da09ccbbc0e…)","five-modes/five_canonical_modes.md"],
+ "epistemic_tags":["ESTABLISHED","DEFINITION","COMPUTED","HEURISTIC","INTERPRETIVE","OPEN"],
+ "api":"window.SHDCCP_EXPLORER: describe(), stations(), focus(stationId), verseTile(book,chapter,verse,opts), decodeTile(hex), book(id), word(text), calibrate(profile), match()"}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PL=[["Bible","The Bible (root)","","0","0","1",[4,3,-3,-1],"",""],["OT","Old Testament","","00","00","1-1",[31,-8,-14,2],"Bible","Bible"],["NT","New Testament","","02","01","1-2",[26,2,-23,4],"Bible","Bible"],["Gen","Genesis","PCOE","0000","0000","1-1-1-1",[925,-400,554,-422],"Torah","OT"],["Exod","Exodus","PCOE","0002","0001","1-1-1-2",[1172,-196,121,272],"Torah","OT"],["Lev","Leviticus","PCOE","0003","0002","1-1-1-3",[860,395,682,374],"Torah","OT"],["Num","Numbers","PCOE","0004","0003","1-1-1-4",[876,432,377,-636],"Torah","OT"],["Deut","Deuteronomy","PCOE","0005","0004","1-1-1-5",[1025,-200,-244,592],"Torah","OT"],["Josh","Joshua","PCOE","00200","0006","1-1-1-7",[2460,120,-598,1039],"Neviim","OT"],["Judg","Judges","PCOE","00202","0007","1-1-1-8",[1728,-1254,1640,505],"Neviim","OT"],["Ruth","Ruth","PCOE","00305","0010","1-1-2-1",[2188,666,-1176,943],"Ketuvim","OT"],["Esth","Esther","PCOE","00314","0015","1-1-2-6",[2305,-840,1028,-654],"Ketuvim","OT"],["Tob","Tobit","COE","00405","0016","1-1-2-7",[2154,-1472,760,345],"Outside","OT"],["Jdt","Judith","COE","00411","0017","1-1-2-8",[2047,804,-770,-1440],"Outside","OT"],["1Esd","1 Esdras","OE","00403","0020","1-1-3-1",[2145,-1660,-112,366],"Outside","OT"],["EzraNeh","Ezra-Nehemiah / 2 Esdras","","00330","0021","1-1-3-2",[2110,670,-387,1566],"Ketuvim","OT"],["Job","Job","PCOE","00303","0025","1-1-3-6",[2067,-1106,1154,-822],"Ketuvim","OT"],["Prov","Proverbs","PCOE","00304","0026","1-1-3-7",[1854,1753,-676,-732],"Ketuvim","OT"],["Eccl","Ecclesiastes","PCOE","00312","0027","1-1-3-8",[1805,-1290,1134,1138],"Ketuvim","OT"],["Song","Song of Songs","PCOE","00311","0030","1-1-4-1",[2638,416,276,-543],"Ketuvim","OT"],["Wis","Wisdom of Solomon","COE","00415","0031","1-1-4-2",[2396,-153,1086,-748],"Outside","OT"],["Sir","Sirach","COE","00420","0033","1-1-4-4",[1617,1544,-1210,-1020],"Outside","OT"],["Matt","Matthew","PCOE","0200","0100","1-2-1-1",[1042,184,-286,-547],"Gospels","NT"],["Mark","Mark","PCOE","0202","0101","1-2-1-2",[856,617,-440,-440],"Gospels","NT"],["Luke","Luke","PCOE","0203","0102","1-2-1-3",[879,-172,-780,300],"Gospels","NT"],["John","John","PCOE","0204","0103","1-2-1-4",[918,-784,-186,93],"Gospels","NT"],["Rom","Romans","PCOE","02400","0104","1-2-1-5",[1886,1347,-1238,774],"Paul","NT"],["1Cor","1 Corinthians","PCOE","02402","0106","1-2-1-7",[2448,191,-1052,606],"Paul","NT"],["2Cor","2 Corinthians","PCOE","02403","0107","1-2-1-8",[2102,-1596,-561,-472],"Paul","NT"],["Gal","Galatians","PCOE","02404","0110","1-2-2-1",[1920,-705,-802,1636],"Paul","NT"],["Eph","Ephesians","PCOE","02405","0111","1-2-2-2",[1888,-1254,783,-1324],"Paul","NT"],["Phil","Philippians","PCOE","02411","0112","1-2-2-3",[2004,-87,1316,1322],"Paul","NT"],["Col","Colossians","PCOE","02412","0113","1-2-2-4",[2330,1425,124,168],"Paul","NT"],["1Thess","1 Thessalonians","PCOE","02413","0115","1-2-2-6",[1878,-1124,-1647,16],"Paul","NT"],["2Thess","2 Thessalonians","PCOE","02414","0116","1-2-2-7",[1568,-1404,1567,-786],"Paul","NT"],["Heb","Hebrews","PCOE","02415","0117","1-2-2-8",[2232,-1136,-1106,-87],"Paul","NT"],["1Tim","1 Timothy","PCOE","02420","0120","1-2-3-1",[2392,24,-602,1191],"Paul","NT"],["2Tim","2 Timothy","PCOE","02421","0121","1-2-3-2",[1714,-912,924,-1697],"Paul","NT"],["Titus","Titus","PCOE","02422","0122","1-2-3-3",[1782,1619,-978,-866],"Paul","NT"],["Phlm","Philemon","PCOE","02424","0124","1-2-3-5",[2463,-64,-1188,-146],"Paul","NT"],["Acts","Acts","PCOE","021","0125","1-2-3-6",[373,156,52,-366],"NT","NT"],["Jas","James","PCOE","02200","0126","1-2-3-7",[2175,1460,366,712],"Catholic","NT"],["1Pet","1 Peter","PCOE","02202","0127","1-2-3-8",[2390,525,-698,1014],"Catholic","NT"],["2Pet","2 Peter","PCOE","02203","0130","1-2-4-1",[1913,-624,-1704,742],"Catholic","NT"],["1John","1 John","PCOE","02204","0131","1-2-4-2",[2058,426,1517,-886],"Catholic","NT"],["2John","2 John","PCOE","02205","0133","1-2-4-4",[2217,904,1326,112],"Catholic","NT"],["3John","3 John","PCOE","02211","0134","1-2-4-5",[2671,-188,504,-282],"Catholic","NT"],["Jude","Jude","PCOE","02212","0135","1-2-4-6",[2550,-830,467,-306],"Catholic","NT"],["Rev","Revelation","PCOE","025","0136","1-2-4-7",[364,-312,-106,243],"NT","NT"],["1Sam","1 Samuel / 1 Kingdoms","PCOE","002030","00110","1-1-2-2-1",[15779,-3222,-1275,1275],"Sam","Kgdms"],["2Sam","2 Samuel / 2 Kingdoms","PCOE","002031","00111","1-1-2-2-2",[10825,-4375,9403,-6154],"Sam","Kgdms"],["1Kgs","1 Kings / 3 Kingdoms","PCOE","002040","00112","1-1-2-2-3",[9713,-3809,-9706,-7717],"Kgs","Kgdms"],["2Kgs","2 Kings / 4 Kingdoms","PCOE","002041","00113","1-1-2-2-4",[12206,-5333,5099,7693],"Kgs","Kgdms"],["1Chr","1 Chronicles / 1 Paralipomena","PCOE","003000","00120","1-1-2-3-1",[11985,3795,9938,-2409],"Chr","Par"],["2Chr","2 Chronicles / 2 Paralipomena","PCOE","003002","00121","1-1-2-3-2",[11542,-5981,-6995,6685],"Chr","Par"],["Ezra","Ezra","PCOE","003300","00210","1-1-3-2-1",[10150,7325,-9157,-4699],"EzraNeh","EzraNeh"],["Neh","Nehemiah","PCOE","003302","00211","1-1-3-2-2",[11246,-8153,-8321,653],"EzraNeh","EzraNeh"],["1Macc","1 Maccabees","CO","00425","00220","1-1-3-3-1",[4977,3039,359,4288],"Outside","Maccs"],["2Macc","2 Maccabees","CO","00430","00221","1-1-3-3-2",[5569,108,-2873,3639],"Outside","Maccs"],["3Macc","3 Maccabees","O","00431","00222","1-1-3-3-3",[6577,-236,-3015,345],"Outside","Maccs"],["4Macc","4 Maccabees","o","00433","00224","1-1-3-3-5",[5736,1777,973,-3939],"Outside","Maccs"],["Ps","Psalms","PCOE","00302","00240","1-1-3-5-1",[6504,-697,-2301,-2107],"Ketuvim","Psalter"],["PrMan","Prayer of Manasseh","Oe","00434","00242","1-1-3-5-3",[6081,592,-3841,663],"Outside","Psalter"],["Jub","Jubilees","E","00400","00340","1-1-4-5-1",[4936,-4373,-2919,717],"Outside","OutsideG"],["En","1 Enoch","E","00402","00342","1-1-4-5-3",[6124,-2607,-1017,2681],"Outside","OutsideG"],["4Ezra","4 Ezra (2 Esdras; Izra Sutuel)","oE","00404","00343","1-1-4-5-4",[5439,-2727,3695,-1360],"Outside","OutsideG"],["1Meq","1 Meqabyan","E","00412","00344","1-1-4-5-5",[6912,-1191,-1337,1241],"Outside","OutsideG"],["2Meq","2 Meqabyan","E","00413","00345","1-1-4-5-6",[5577,1789,-1244,-4083],"Outside","OutsideG"],["3Meq","3 Meqabyan","E","00414","00346","1-1-4-5-7",[5007,-3951,-3199,-1268],"Outside","OutsideG"],["4Bar","4 Baruch (Paralipomena of Jeremiah)","E","00424","00347","1-1-4-5-8",[5371,547,4551,1632],"Outside","OutsideG"],["Hos","Hosea","PCOE","0021300","001300","1-1-2-4-1-1",[86862,-10566,6494,38633],"Twelve","Proph"],["Amos","Amos","PCOE","0021303","001301","1-1-2-4-1-2",[59526,53757,-22748,-47336],"Twelve","Proph"],["Mic","Micah","PCOE","0021311","001302","1-1-2-4-1-3",[93322,1379,-7608,-20556],"Twelve","Proph"],["Joel","Joel","PCOE","0021302","001303","1-1-2-4-1-4",[92310,20570,5737,14634],"Twelve","Proph"],["Obad","Obadiah","PCOE","0021304","001304","1-1-2-4-1-5",[75612,-30866,36045,-34960],"Twelve","Proph"],["Jonah","Jonah","PCOE","0021305","001306","1-1-2-4-1-7",[68941,-56088,6132,-35426],"Twelve","Proph"],["Nah","Nahum","PCOE","0021312","001307","1-1-2-4-1-8",[87472,-39021,-4164,2],"Twelve","Proph"],["Hab","Habakkuk","PCOE","0021313","001310","1-1-2-4-2-1",[91466,-20313,12530,-15990],"Twelve","Proph"],["Zeph","Zephaniah","PCOE","0021314","001311","1-1-2-4-2-2",[81771,24422,-42732,9076],"Twelve","Proph"],["Hag","Haggai","PCOE","0021315","001312","1-1-2-4-2-3",[89754,-4197,-30304,-14128],"Twelve","Proph"],["Zech","Zechariah","PCOE","0021330","001313","1-1-2-4-2-4",[85430,41610,-4407,11926],"Twelve","Proph"],["Mal","Malachi","PCOE","0021331","001315","1-1-2-4-2-6",[73368,-37474,-35661,-33652],"Twelve","Proph"],["Isa","Isaiah","PCOE","00205","001316","1-1-2-4-2-7",[17922,-4196,-2380,4815],"Neviim","Proph"],["Jer","Jeremiah","PCOE","00211","001317","1-1-2-4-2-8",[13723,7086,-2290,-11130],"Neviim","Proph"],["Bar","Baruch","COE","00421","001330","1-1-2-4-4-1",[12996,5022,-8935,9680],"Outside","Proph"],["Lam","Lamentations","PCOE","00313","001331","1-1-2-4-4-2",[17816,-2538,-1496,-6447],"Ketuvim","Proph"],["EpJer","Letter of Jeremiah","cOE","00422","001333","1-1-2-4-4-4",[18964,-2127,-1108,-1506],"Outside","Proph"],["Ezek","Ezekiel","PCOE","00212","001334","1-1-2-4-4-5",[17412,-7666,2268,751],"Neviim","Proph"],["Dan","Daniel","PCOE","00315","001335","1-1-2-4-4-6",[15547,6154,-9378,354],"Ketuvim","Proph"]];
+
+/* ---------- data ---------- */
+const HEB={name:'Hebrew',font:'"Noto Sans Hebrew",sans-serif',letters:'א ב ג ד ה ו ז ח ט י כ ל מ נ ס ע פ צ ק ר ש ת'.split(' '),
+ names:'Alef Bet Gimel Dalet He Vav Zayin Het Tet Yod Kaf Lamed Mem Nun Samekh Ayin Pe Tsadi Qof Resh Shin Tav'.split(' '),
+ values:[1,2,3,4,5,6,7,8,9,10,20,30,40,50,60,70,80,90,100,200,300,400],fold:{'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'},
+ presets:['בראשית','אלהים','שלום','אור','אמן']};
+const GRK={name:'Greek',font:'Inter,sans-serif',letters:'α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω'.split(' '),
+ names:'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'.split(' '),
+ values:[1,2,3,4,5,7,8,9,10,20,30,40,50,60,70,80,100,200,300,400,500,600,700,800],fold:{'ς':'σ'},
+ presets:['λογος','αρχη','φως','αγαπη','αμην']};
+const BOOKS='Genesis Exodus Leviticus Numbers Deuteronomy Joshua Judges Ruth 1_Samuel 2_Samuel 1_Kings 2_Kings 1_Chronicles 2_Chronicles Ezra Nehemiah Esther Job Psalms Proverbs Ecclesiastes Song_of_Songs Isaiah Jeremiah Lamentations Ezekiel Daniel Hosea Joel Amos Obadiah Jonah Micah Nahum Habakkuk Zephaniah Haggai Zechariah Malachi Matthew Mark Luke John Acts Romans 1_Corinthians 2_Corinthians Galatians Ephesians Philippians Colossians 1_Thessalonians 2_Thessalonians 1_Timothy 2_Timothy Titus Philemon Hebrews James 1_Peter 2_Peter 1_John 2_John 3_John Jude Revelation'.split(' ').map(s=>s.replace('_',' '));
+const WIT=['Unspecified / consensus','Masoretic Text','Septuagint','Dead Sea Scrolls','Samaritan Pentateuch','Greek NT, critical','Greek NT, Byzantine','Syriac Peshitta','Latin Vulgate','Targumim','Textus Receptus','A translation'];
+const LANG=['Hebrew','Aramaic','Greek','Other'];
+const SCHEMES=['KJV','KJVA','NRSV','NRSVA','MT','Leningrad'];
+const MODES=[
+ {n:'I',name:'Signal',solid:'Tetrahedron',vef:[4,6,4],dual:'itself',forms:'0x0–0x3',kernel:'0x1 Tetrahedral Signal',is:'a measured value or quantum state',geo:'tet',f:[['A_w',15],['B_i',15],['C_j',15],['D_k',15]]},
+ {n:'II',name:'Address',solid:'Cube',vef:[8,12,6],dual:'Octahedron',forms:'0x4–0x7',kernel:'0x4 Octree Cube Address',is:'a place: a cell in a lattice',geo:'cube',f:[['Level',6],['Z',18],['Y',18],['X',18]]},
+ {n:'III',name:'Meaning',solid:'Icosahedron',vef:[12,30,20],dual:'Dodecahedron',forms:'0x8–0xB',kernel:'0x8 Holographic Triplet Concept Vector',is:'a concept: signifier, signified, context',geo:'ico',f:[['ECC',12],['Q3 context',16],['Q2 signified',16],['Q1 signifier',16]]},
+ {n:'IV',name:'Memory',solid:'Dodecahedron',vef:[20,30,12],dual:'Icosahedron',forms:'0xC–0xE',kernel:'0xC Dodecahedral Engine State',is:'stored state of the twelve memory engines',geo:'dodeca',f:Array.from({length:12},(_,i)=>['F'+(12-i),5])},
+ {n:'V',name:'Carrier',solid:'Octahedron',vef:[6,12,8],dual:'Cube',forms:'0xF',kernel:'0xF Octahedral Carrier',is:'cargo for a namespace with no Form of its own',geo:'octa',f:[['Frame',2],['Kind',10],['Sequence',16],['Payload',32]]}];
+const S5=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const S7=[[1,1,1],[1,-1,1],[1,-1,-1],[-1,1,1],[-1,1,-1],[-1,-1,-1],[-1,-1,1],[1,1,-1]];
+
+/* ---------- settings (mind's eye) ---------- */
+const PALS={
+ standard:{name:'Standard',a:'#fbbf24',b:'#22d3ee',c:'#e879f9',d:'#34d399',e:'#fb7185',f:'#38bdf8',g:'#c084fc',floor:'#0b1530',grid:'#164e63'},
+ cvd:{name:'Colour-blind safe',a:'#E69F00',b:'#56B4E9',c:'#CC79A7',d:'#009E73',e:'#D55E00',f:'#0072B2',g:'#F0E442',floor:'#0b1530',grid:'#1e3a5f'},
+ contrast:{name:'High contrast',a:'#ffff00',b:'#00ffff',c:'#ff66ff',d:'#00ff66',e:'#ff5555',f:'#ffffff',g:'#ffaa00',floor:'#000000',grid:'#555555'},
+ mono:{name:'Monochrome (shape only)',a:'#f1f5f9',b:'#cbd5e1',c:'#e2e8f0',d:'#94a3b8',e:'#f8fafc',f:'#cbd5e1',g:'#e2e8f0',floor:'#0a0a0a',grid:'#333333'}};
+const DEF={mode:'walk',primary:'see',palette:'standard',labels:'all',motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduced':'full',text:'normal',sound:'off'};
+let S={...DEF},fresh=true;
+try{fresh=!localStorage.getItem('biochain.scripture-geometry.settings');Object.assign(S,JSON.parse(localStorage.getItem('biochain.scripture-geometry.settings')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('biochain.scripture-geometry.settings',JSON.stringify(S))}catch(e){}};
+const SETS=[
+ ['mode','How to move',{walk:'Walk freely',tour:'Guided tour',text:'Text only'}],
+ ['primary','First channel to open',{see:'See',read:'Read',struct:'Structure'}],
+ ['palette','Colour',Object.fromEntries(Object.entries(PALS).map(([k,v])=>[k,v.name]))],
+ ['labels','Labels',{all:'Always on',focus:'This station only'}],
+ ['motion','Motion',{full:'Full',reduced:'Reduced (no spin, jump instead of glide)'}],
+ ['text','Text size',{normal:'Normal',large:'Large'}],
+ ['sound','Sound',{off:'Off',on:'Play word paths as pitches'}]];
+let agent={mind:'agent',channels:['structure','words'],format:'json',declared:false};
+
+/* ---------- state ---------- */
+const ST=[
+ {id:'letters',title:'Letters become points',z:0},
+ {id:'words',title:'Words become paths',z:-44},
+ {id:'verses',title:'Verses become addresses',z:-88},
+ {id:'books',title:'Books become journeys',z:-132},
+ {id:'modes',title:'Records take one of five shapes',z:-176},
+ {id:'match',title:'Two minds, one anchor',z:-220}];
+const SHORT=['Letters','Words','Verses','Books','Modes','Match'];
+let cur=0,tab=S.primary,alpha=HEB,word=HEB.presets[0],letterSel=null,canon='all',bookSel='Gen',modeSel=1;
+let verse={book:1,ch:1,v:1,wit:1,scheme:5,lang:0,disputed:0};
+
+/* ---------- maths ---------- */
+const norm=t=>[...t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()];
+function wordLetters(t){const out=[];for(let ch of norm(t)){let A=HEB.letters.includes(ch)||HEB.fold[ch]?HEB:GRK.letters.includes(ch)||GRK.fold[ch]?GRK:null;if(!A)continue;ch=A.fold[ch]||ch;out.push({A,i:A.letters.indexOf(ch),ch})}return out}
+function address(b,c,v,t=0){return((b*152+c)*177+v)*200+t}
+function tileOf(o){const X=address(o.book,o.ch,o.v),core=((X%881)*1048576)+((X%883)*1024)+(X%887);const gate=(6<<5)|(o.lang<<2)|(0<<1)|o.disputed;
+ const w=BigInt(core)|(BigInt(o.wit)<<36n)|(BigInt(o.scheme)<<40n)|(BigInt(gate)<<48n)|(5n<<60n);return{X,res:[X%881,X%883,X%887],core,gate,w,hex:'0x'+w.toString(16).padStart(16,'0'),key:'0x'+(w&0xFFFFFFFFFFFFn).toString(16).padStart(12,'0')}}
+function decodeTile(h){const w=BigInt(h),g=(n,l)=>Number((w>>BigInt(l))&((1n<<BigInt(n))-1n));const core=g(32,0),x=(core>>>20)&1023,y=(core>>>10)&1023,z=core&1023;
+ if(g(4,60)!==5)throw Error('not Form 0x5 (Mode II verse key)');if(g(4,44)||g(4,56))throw Error('reserved bits must be zero');if(core>=2**30||x>=881||y>=883||z>=887)throw Error('noncanonical core');
+ const u2=(((y-x)*441)%883+883)%883,u3=((((((z-x)*739)%887+887)%887-u2)*665)%887+887)%887;let X=x+881*u2+881*883*u3;
+ const tok=X%200;X=Math.floor(X/200);const v=X%177;X=Math.floor(X/177);const ch=X%152,b=Math.floor(X/152);const gate=g(8,48);
+ return{book:b,bookName:BOOKS[b-1]||'(registry '+b+')',chapter:ch,verse:v,token:tok,witness:WIT[g(4,36)],scheme:g(4,40),form:'0x5',mode:'II Address',language:LANG[(gate>>2)&3],disputed:gate&1,v11n:(gate>>1)&1,key48:'0x'+(w&0xFFFFFFFFFFFFn).toString(16).padStart(12,'0')}}
+const qnorm=g=>g.reduce((s,x)=>s+BigInt(x)*BigInt(x),0n);
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a};
+const nodes=PL.map(r=>({id:r[0],name:r[1],canons:r[2],w5:r[3],w7:r[4],sec:r[5],g:r[6],fp:r[7],lp:r[8]}));
+const byId=Object.fromEntries(nodes.map(n=>[n.id,n]));
+function walkPath(word,set){const pts=[[0,0,0]];let p=[0,0,0],s=2.1;for(const d of word.slice(1)){const v=set[+d];p=p.map((x,i)=>x+v[i]*s);pts.push(p);s/=2}return pts}
+function checkBook(n){const N=qnorm(n.g),want=5n**BigInt(n.w5.length)*7n**BigInt(n.w7.length);return{norm:N.toString(),want:'5^'+n.w5.length+' · 7^'+n.w7.length+' = '+want,ok:N===want,prim:n.g.reduce(gcd,0)===1}}
+
+/* ---------- 3D ---------- */
+let R,scene,cam,world,picks=[],labels=[],spinners=[],dyn={};
+const yawPitch={y:0,p:-0.08},pos=new (window.THREE?THREE.Vector3:Object)(0,1.7,14);
+const keys={},pad={};let glide=null,has3d=!!window.THREE;
+const col=k=>new THREE.Color(PALS[S.palette][k]);
+function canvasText(lines,{size=48,color='#e2e8f0',font='Inter,sans-serif',weight=600,bg=null,pad=14,align='center'}={}){
+ lines=[].concat(lines);const c=document.createElement('canvas'),x=c.getContext('2d');x.font=`${weight} ${size}px ${font}`;
+ const w=Math.max(...lines.map(l=>x.measureText(l).width))+pad*2,h=lines.length*size*1.25+pad*2;c.width=Math.ceil(w);c.height=Math.ceil(h);
+ if(bg){x.fillStyle=bg;x.strokeStyle=color;x.lineWidth=3;x.beginPath();x.rect(1.5,1.5,c.width-3,c.height-3);x.fill();x.stroke()}
+ x.font=`${weight} ${size}px ${font}`;x.fillStyle=color;x.textBaseline='middle';x.textAlign=align;
+ lines.forEach((l,i)=>x.fillText(l,align==='center'?c.width/2:pad,pad+size*.65+i*size*1.25));return c}
+function label(lines,o={},h=0.5,st=null){const c=canvasText(lines,o),t=new THREE.CanvasTexture(c);t.anisotropy=4;
+ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));const k=h*(S.text==='large'?1.25:1)*[].concat(lines).length;
+ m.scale.set(k*c.width/c.height,k,1);m.userData.st=st;labels.push(m);return m}
+function mat(k,em=.25,o={}){const c=typeof k==='string'&&k[0]!=='#'?col(k):new THREE.Color(k);return new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:em,roughness:.45,metalness:.1,...o})}
+function line(pts,color,op=1){const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>p.isVector3?p:new THREE.Vector3(...p)));return new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:op<1,opacity:op}))}
+function pick(o,data){o.userData.pick=data;picks.push(o);return o}
+function clearGroup(g){if(!g)return;g.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material){o.material.map&&o.material.map.dispose();o.material.dispose()}});g.parent&&g.parent.remove(g);picks=picks.filter(p=>{let q=p;while(q){if(q===g)return false;q=q.parent}return true});labels=labels.filter(l=>{let q=l;while(q){if(q===g)return false;q=q.parent}return true})}
+
+function init3d(){
+ try{R=new THREE.WebGLRenderer({antialias:true});}catch(e){has3d=false;return}
+ R.setPixelRatio(Math.min(devicePixelRatio,2));$('#stage').appendChild(R.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(66,1,.1,400);
+ const resize=()=>{const W=innerWidth,H=innerHeight;R.setSize(W,H);cam.aspect=W/H;if(W>820&&!$('#panel').classList.contains('min'))cam.setViewOffset(W,H,200,0,W,H);else cam.clearViewOffset();cam.updateProjectionMatrix()};addEventListener('resize',resize);resize();window._resize=resize;
+ const cv=R.domElement;let down=null;
+ cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,yaw:yawPitch.y,p:yawPitch.p,moved:false};cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>5)down.moved=true;
+  yawPitch.y=down.yaw-dx*.005;yawPitch.p=Math.max(-1.3,Math.min(1.3,down.p-dy*.005));glide=null});
+ cv.addEventListener('pointerup',e=>{if(down&&!down.moved)clickPick(e);down=null});
+ addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||!$('#intro').hidden||!$('#cal').hidden)return;
+  if(/^[1-6]$/.test(e.key)){go(+e.key-1);return}keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault()});
+ addEventListener('keyup',e=>keys[e.code]=false);
+ document.querySelectorAll('[data-mv]').forEach(b=>{const k=b.dataset.mv;b.addEventListener('pointerdown',()=>pad[k]=true);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>pad[k]=false))});
+ buildWorld();let last=performance.now();
+ R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000);last=t;tick(dt,t/1000);R.render(scene,cam)});
+}
+function buildWorld(){
+ if(!scene)return;clearGroup(world);world=new THREE.Group();scene.add(world);picks=[];labels=[];spinners=[];dyn={};
+ const P=PALS[S.palette];scene.background=new THREE.Color(S.palette==='contrast'||S.palette==='mono'?'#000':'#020617');scene.fog=new THREE.Fog(scene.background,26,62);
+ world.add(new THREE.HemisphereLight(0x9fdcff,0x101828,.75));const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(5,20,10);world.add(dl);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,300),new THREE.MeshStandardMaterial({color:P.floor,roughness:.95}));fl.rotation.x=-Math.PI/2;fl.position.z=-105;world.add(fl);
+ const gr=new THREE.GridHelper(300,150,P.grid,P.grid);gr.position.set(0,.01,-105);gr.material.transparent=true;gr.material.opacity=.45;world.add(gr);
+ for(let z=14;z>-250;z-=8)for(const x of[-17,17]){const m=new THREE.Mesh(new THREE.BoxGeometry(.5,9,.5),mat('grid',.4));m.position.set(x,4.5,z);world.add(m)}
+ ST.forEach((s,i)=>{const g=new THREE.Group();g.position.z=s.z;world.add(g);s.g=g;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(9.2,9.5,96),new THREE.MeshBasicMaterial({color:col('b'),side:THREE.DoubleSide,transparent:true,opacity:.55}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
+  const t=label([`${i+1}  ${s.title}`],{size:54,color:PALS[S.palette].f},.9,i);t.position.set(0,i===3?11.8:9.6,-2);g.add(t)});
+ buildLetters(0);buildLetters(1);buildVerse();buildCube();buildModes();buildMatch();applyLabels();
+}
+/* station 1 & 2: alphabet ring */
+const ringXZ=(A,i,r=5.2)=>{const a=Math.PI-2*Math.PI*i/A.letters.length;return[Math.sin(a)*r,Math.cos(a)*r]};
+function ringPos(A,i,r=5.2){const[x,z]=ringXZ(A,i,r);return new THREE.Vector3(x,0,z)}
+const lh=v=>.45+.95*Math.log10(v);
+function buildLetters(si){
+ const s=ST[si];clearGroup(s.ring);const g=new THREE.Group();g.position.y=.6;s.g.add(g);s.ring=g;const A=alpha;
+ const base=new THREE.Mesh(new THREE.TorusGeometry(5.2,.04,8,120),mat('b',.6));base.rotation.x=Math.PI/2;g.add(base);
+ A.letters.forEach((L,i)=>{const p=ringPos(A,i),v=A.values[i],h=lh(v),cls=v<10?0:v<100?1:2,ck=['a','b','c'][cls];
+  const geo=cls===0?new THREE.CylinderGeometry(.22,.22,h,16):cls===1?new THREE.BoxGeometry(.38,h,.38):new THREE.ConeGeometry(.3,h,4);
+  const m=new THREE.Mesh(geo,mat(ck,si===0&&letterSel===i?.9:.3));m.position.copy(p).setY(h/2);g.add(m);
+  pick(m,{st:si,kind:'letter',i});
+  const l=label(L,{size:96,font:A.font,weight:700,color:PALS[S.palette][ck]},.75,si);l.position.copy(p).setY(h+.6);g.add(l);
+  if(si===0){const n=label(A.names[i]+' '+v,{size:34,color:'#cbd5e1',weight:500},.32,si);n.position.copy(p).multiplyScalar(1.28).setY(.25);g.add(n)}});
+ const start=label(['start ↓'],{size:30,color:'#94a3b8'},.3,si);start.position.copy(ringPos(A,0)).setY(lh(1)+1.25);g.add(start);
+ if(si===1)buildPath(g);
+}
+function buildPath(g){
+ const ls=wordLetters(word).filter(x=>x.A===alpha);if(!ls.length)return;const pts=ls.map(x=>ringPos(alpha,x.i).setY(lh(alpha.values[x.i])+.05));
+ const pg=new THREE.Group();g.add(pg);
+ const s0=new THREE.Mesh(new THREE.SphereGeometry(.32,20,14),mat('d',.8));s0.position.copy(pts[0]);pg.add(s0);
+ for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k];
+  if(a.distanceTo(b)<.01){const t=new THREE.Mesh(new THREE.TorusGeometry(.42,.06,8,24),mat('e',.8));t.position.copy(b).setY(b.y+.25*k);t.rotation.x=Math.PI/2;pg.add(t);continue}
+  const mid=a.clone().add(b).multiplyScalar(.5);mid.y+=1+k*.55;const cv=new THREE.QuadraticBezierCurve3(a,mid,b);
+  pg.add(new THREE.Mesh(new THREE.TubeGeometry(cv,32,.07,8),mat('d',.7)));
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.16,.4,12),mat('d',.9));tip.position.copy(cv.getPoint(.94));tip.lookAt(cv.getPoint(1));tip.rotateX(Math.PI/2);pg.add(tip);
+  const n=label(String(k+1),{size:36,color:'#e2e8f0'},.3,1);n.position.copy(cv.getPoint(.5)).setY(cv.getPoint(.5).y+.3);pg.add(n)}
+ const end=new THREE.Mesh(new THREE.OctahedronGeometry(.34),mat('e',.8));end.position.copy(pts[pts.length-1]).setY(pts[pts.length-1].y+.05);pg.add(end);
+ const w=label([word],{size:80,font:alpha.font,weight:700,color:PALS[S.palette].d},.8,1);w.position.set(0,6.2,0);pg.add(w);
+}
+/* station 3: verse tile */
+const FCOL=[['core',0,30,'b'],['zero',30,2,'grid'],['scale',32,4,'grid'],['witness',36,4,'c'],['scheme',40,4,'f'],['reserved',44,4,'grid'],['gate',48,8,'d'],['reserved',56,4,'grid'],['form',60,4,'a']];
+const fieldOf=b=>FCOL.find(f=>b>=f[1]&&b<f[1]+f[2]);
+function buildVerse(){
+ const s=ST[2];clearGroup(s.vg);const g=new THREE.Group();s.g.add(g);s.vg=g;const T=tileOf(verse),B=7;
+ const box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(B,B,B)),new THREE.LineBasicMaterial({color:col('b')}));box.position.set(-2.5,B/2+.3,0);g.add(box);
+ const toP=r=>new THREE.Vector3((r[0]/881-.5)*B,(r[1]/883-.5)*B,(r[2]/887-.5)*B).add(box.position);
+ const nb=[];for(let k=1;k<=24;k++){const X=T.X+k*200;nb.push(toP([X%881,X%883,X%887]))}
+ g.add(line([toP(T.res),...nb],PALS[S.palette].f,.35));
+ nb.forEach(p=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),mat('f',.6));m.position.copy(p);g.add(m)});
+ const pt=new THREE.Mesh(new THREE.SphereGeometry(.3,24,16),mat('a',1));pt.position.copy(toP(T.res));g.add(pick(pt,{st:2,kind:'verse'}));
+ [['x₁ = X mod 881',[0,-B/2-.5,B/2]],['x₂ = X mod 883',[-B/2-1.6,0,B/2]],['x₃ = X mod 887',[B/2+.4,-B/2-.5,0]]].forEach(([t,o])=>{const l=label(t,{size:34,color:'#cbd5e1'},.35,2);l.position.set(box.position.x+o[0],box.position.y+o[1],o[2]);g.add(l)});
+ const vl=label([`${BOOKS[verse.book-1]} ${verse.ch}:${verse.v}`,T.hex],{size:44,color:PALS[S.palette].a,font:'"Fira Code",monospace'},.42,2);vl.position.copy(pt.position).add(new THREE.Vector3(0,1.1,0));g.add(vl);
+ // the 64-bit strip, bit 63 at the top, as a column of 8 rows of 8
+ const wall=new THREE.Group();wall.position.set(4.4,.6,0);g.add(wall);
+ for(let b=0;b<64;b++){const on=(T.w>>BigInt(b))&1n,f=fieldOf(b),r=Math.floor(b/8),c=7-b%8;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,on?.42:.12),mat(f[3],on?.95:.05,{transparent:!on,opacity:on?1:.45}));
+  m.position.set(c*.5,r*.5+.3,on?.15:0);wall.add(pick(m,{st:2,kind:'bit',b}))}
+ const wl=label(['64 bits, bit 63 top left','lit = 1'],{size:30,color:'#cbd5e1'},.28,2);wl.position.set(6.15,5,0);g.add(wl);
+}
+/* station 4: Abrahamic Cube */
+function bookVisible(n){return canon==='all'||(n.canons||'').toUpperCase().includes(canon)}
+function buildCube(){
+ const s=ST[3];clearGroup(s.cg);const g=new THREE.Group();g.position.y=4.6;s.g.add(g);s.cg=g;const H=4.2,K=1;
+ g.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2*H,2*H,2*H)),new THREE.LineBasicMaterial({color:col('b'),transparent:true,opacity:.7})));
+ S7.forEach((v,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),mat('b',.8));m.position.set(v[0]*H,v[1]*H,v[2]*H);g.add(m);
+  const l=label('sector '+(i+1),{size:30,color:PALS[S.palette].b},.3,3);l.position.set(v[0]*(H+.5),v[1]*(H+.5),v[2]*(H+.5));g.add(l)});
+ S5.forEach((v,i)=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.16),mat('c',.8));m.position.set(v[0]*H,v[1]*H,v[2]*H);g.add(m)});
+ const sel=byId[bookSel];
+ nodes.forEach(n=>{const vis=bookVisible(n),isSel=n===sel,pv=walkPath(n.w7,S7),pf=walkPath(n.w5,S5),a=new THREE.Vector3(...pv.at(-1)),b=new THREE.Vector3(...pf.at(-1));
+  const op=vis?1:.12;
+  const mv=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.2),mat('b',isSel?1:.5,{transparent:op<1,opacity:op}));mv.position.copy(a);g.add(pick(mv,{st:3,kind:'book',id:n.id}));
+  const mf=new THREE.Mesh(new THREE.OctahedronGeometry(.15),mat('c',isSel?1:.5,{transparent:op<1,opacity:op}));mf.position.copy(b);g.add(pick(mf,{st:3,kind:'book',id:n.id}));
+  g.add(line([a,b],PALS[S.palette].a,isSel?1:vis?.22:.04));
+  if(isSel){g.add(line(pv,PALS[S.palette].b,1));g.add(line(pf,PALS[S.palette].c,1));
+   const l=label([n.name,'w5 '+n.w5+' · w7 '+n.w7],{size:38,color:'#fff',bg:'#0b1222'},.36,3);l.position.copy(a.clone().add(b).multiplyScalar(.5)).add(new THREE.Vector3(0,.9,0));g.add(l)}});
+ const k=label(['cubes: codex order (vertex tree)','diamonds: named divisions (face tree)','thread: one certificate γ for both'],{size:30,color:'#cbd5e1',align:'left'},.3,3);k.position.set(-7.2,-3.9,2);g.add(k);
+ s.spin=g;
+}
+/* station 5: modes */
+function solid(geo,r){return geo==='tet'?new THREE.TetrahedronGeometry(r):geo==='cube'?new THREE.BoxGeometry(r*1.2,r*1.2,r*1.2):geo==='ico'?new THREE.IcosahedronGeometry(r):geo==='dodeca'?new THREE.DodecahedronGeometry(r):new THREE.OctahedronGeometry(r)}
+function buildModes(){
+ const s=ST[4];clearGroup(s.mg);const g=new THREE.Group();s.g.add(g);s.mg=g;const ks=['e','a','c','g','b'],pts=[];
+ MODES.forEach((m,i)=>{const a=-Math.PI/2.6+i*(Math.PI/1.3)/4,p=new THREE.Vector3(Math.sin(a)*6.5,0,-Math.cos(a)*4.2+1);pts.push(p);
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,1.6,6),mat('grid',.3));ped.position.copy(p).setY(.8);g.add(ped);
+  const sm=new THREE.Mesh(solid(m.geo,1.1),mat(ks[i],modeSel===i?.8:.35,{flatShading:true}));sm.position.copy(p).setY(3.1);g.add(pick(sm,{st:4,kind:'mode',i}));spinners.push(sm);
+  const ed=new THREE.LineSegments(new THREE.EdgesGeometry(sm.geometry),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));sm.add(ed);
+  const l=label([`Mode ${m.n} · ${m.name}`,`${m.solid} (${m.vef.join(', ')})`,`Forms ${m.forms}`],{size:34,color:PALS[S.palette][ks[i]]},.42,4);l.position.copy(p).setY(5.2);g.add(l)});
+ [[1,4],[2,3]].forEach(([a,b])=>{const A=pts[a].clone().setY(4.4),B=pts[b].clone().setY(4.4),M=A.clone().add(B).multiplyScalar(.5);M.y+=2.4;M.z-=1;
+  const c=new THREE.QuadraticBezierCurve3(A,M,B);g.add(line(c.getPoints(40),'#94a3b8',.8));const l=label('dual',{size:30,color:'#94a3b8'},.28,4);l.position.copy(c.getPoint(.5)).setY(c.getPoint(.5).y+.3);g.add(l)});
+}
+/* station 6: match */
+function buildMatch(){
+ const s=ST[5];clearGroup(s.xg);const g=new THREE.Group();s.g.add(g);s.xg=g;const T=tileOf(verse),P=PALS[S.palette];
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.09,12,80),mat('a',.9));ring.position.set(0,4.4,0);g.add(ring);spinners.push(ring);
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,0),mat('a',.6,{flatShading:true}));core.position.copy(ring.position);g.add(pick(core,{st:5,kind:'anchor'}));spinners.push(core);
+ const k=label(['shared anchor',`${BOOKS[verse.book-1]} ${verse.ch}:${verse.v}`,'key '+T.key],{size:36,color:P.a,font:'"Fira Code",monospace'},.34,5);k.position.set(0,6.9,0);g.add(k);
+ const hum=matchRows('human'),ag=matchRows('agent');
+ const lp=label(['A person sees',...hum],{size:30,color:P.d,bg:'#0b1222',align:'left'},.34,5);lp.position.set(-5.6,4.2,0);g.add(lp);
+ const rp=label(['An agent reads',...ag],{size:30,color:P.b,bg:'#0b1222',align:'left',font:'"Fira Code",monospace'},.34,5);rp.position.set(5.6,4.2,0);g.add(rp);
+ g.add(line([[-3.6,4.3,0],[-1.7,4.4,0]],P.d,.9));g.add(line([[1.7,4.4,0],[3.6,4.3,0]],P.b,.9));
+ const wall=new THREE.Group();wall.position.set(-1.75,.3,-1.5);g.add(wall);
+ for(let b=0;b<64;b++){const on=(T.w>>BigInt(b))&1n,f=fieldOf(b),m=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),mat(f[3],on?.9:.04,{transparent:!on,opacity:on?1:.35}));m.position.set((7-b%8)*.5,Math.floor(b/8)*.25,0);m.scale.y=.5;wall.add(m)}
+}
+function matchRows(who){const T=tileOf(verse);if(who==='human')return[`shape: a lit point in a box`,`place: residues ${T.res.join(', ')}`,`words: ${BOOKS[verse.book-1]} ${verse.ch}:${verse.v}`,`in ${WIT[verse.wit]}`];
+ return[`hex ${T.hex}`,`key48 ${T.key}`,`form 0x5 · witness ${verse.wit}`,`scheme ${verse.scheme} · gate 0x${T.gate.toString(16)}`]}
+function applyLabels(){labels.forEach(l=>l.visible=S.labels==='all'||S.mode==='tour'||l.userData.st===cur||l.userData.st===null)}
+function clickPick(e){const r=R.domElement.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(m,cam);
+ const hit=rc.intersectObjects(picks,false).find(h=>h.object.visible&&(!h.object.material.transparent||h.object.material.opacity>.2));if(!hit)return;const d=hit.object.userData.pick;
+ if(d.kind==='letter'){letterSel=d.i;if(d.st===1){word+=alpha.letters[d.i];buildLetters(1)}else buildLetters(0)}
+ if(d.kind==='book'){bookSel=d.id;buildCube()}
+ if(d.kind==='mode'){modeSel=d.i;buildModes()}
+ if(d.st!==cur)setStation(d.st,false);else render();say(describe().words);
+}
+const VIEWS=[[7,11.5,-.5],[7.5,12,-.42],[4.4,17,-.06],[5,17,.02],[3.6,14,-.1],[3.4,13,-.04]];
+function viewOf(i){const[y,d,pt]=VIEWS[i];return{p:new THREE.Vector3(0,y,ST[i].z+d),y:0,pt}}
+function go(i){i=Math.max(0,Math.min(5,i));const v=viewOf(i);setStation(i,true);
+ if(!has3d)return;if(S.motion==='reduced'){pos.copy(v.p);yawPitch.y=v.y;yawPitch.p=v.pt;glide=null}else glide={from:pos.clone(),to:v.p,y0:yawPitch.y,y1:v.y,p0:yawPitch.p,p1:v.pt,t:0}}
+function tick(dt,t){
+ if(glide){glide.t=Math.min(1,glide.t+dt/1.4);const e=glide.t<.5?2*glide.t**2:1-(-2*glide.t+2)**2/2;pos.lerpVectors(glide.from,glide.to,e);
+  yawPitch.y=glide.y0+(glide.y1-glide.y0)*e;yawPitch.p=glide.p0+(glide.p1-glide.p0)*e;if(glide.t>=1)glide=null}
+ const sp=(keys.ShiftLeft||keys.ShiftRight?16:8)*dt,f=(keys.KeyW||keys.ArrowUp||pad.f?1:0)-(keys.KeyS||keys.ArrowDown||pad.b?1:0),
+  sd=(keys.KeyD?1:0)-(keys.KeyA?1:0),turn=(keys.ArrowLeft||pad.l?1:0)-(keys.ArrowRight||pad.r?1:0);
+ if(f||sd||turn){glide=null;yawPitch.y+=turn*dt*1.6;const fw=new THREE.Vector3(-Math.sin(yawPitch.y),0,-Math.cos(yawPitch.y)),rt=new THREE.Vector3(-fw.z,0,fw.x);
+  pos.addScaledVector(fw,f*sp).addScaledVector(rt,sd*sp);pos.x=Math.max(-15,Math.min(15,pos.x));pos.z=Math.max(-240,Math.min(24,pos.z));
+  let near=0,bd=1e9;ST.forEach((s,i)=>{const d=Math.abs(pos.z-(s.z+8));if(d<bd){bd=d;near=i}});if(near!==cur)setStation(near,false)}
+ cam.position.copy(pos);cam.rotation.set(0,0,0,'YXZ');cam.rotation.order='YXZ';cam.rotation.y=yawPitch.y;cam.rotation.x=yawPitch.p;
+ if(S.motion!=='reduced'){spinners.forEach((m,i)=>{m.rotation.y+=dt*.5;m.rotation.x+=dt*.15*(i%2?1:-1)});if(ST[3].spin)ST[3].spin.rotation.y=Math.sin(t*.12)*.5}
+}
+
+/* ---------- panel ---------- */
+function say(t){$('#announce').textContent=t}
+function setStation(i,announce=true){const ch=i!==cur;cur=i;$('#where').textContent=`${i+1} · ${ST[i].title}`;if(R)window._resize();applyLabels();render();
+ document.querySelectorAll('#sbtns button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));if(ch||announce)say(`Station ${i+1}: ${ST[i].title}. ${describe().words}`);
+ try{if(location.hash.slice(1)!==ST[i].id)history.replaceState(null,'','#'+ST[i].id)}catch(e){}}
+function chips(t){return t.map(x=>`<span class="tag ${x}">${x}</span>`).join('')}
+function describe(){
+ const s=ST[cur].id;
+ if(s==='letters'){const A=alpha,i=letterSel;const L=i==null?null:{glyph:A.letters[i],name:A.names[i],index:i,value:A.values[i],class:A.values[i]<10?'units':A.values[i]<100?'tens':'hundreds'};
+  return{station:s,tags:['ESTABLISHED','DEFINITION'],
+  see:['The ring is the alphabet. Position around it is the letter\'s place in order, starting at the far side (marked “start”) and running clockwise seen from above.','Height is the letter\'s standard numeric value on a log scale, so 1, 10 and 100 step up evenly.','Shape and colour both say the value class: short cylinders are units, boxes are tens, four-sided pyramids are hundreds.','Click any letter to inspect it.'],
+  words:L?`${L.name} (${L.glyph}) is letter ${i+1} of ${A.letters.length} in the ${A.name} alphabet, with the numeric value ${L.value}.`:`The ${A.name} alphabet as a ring of ${A.letters.length} points. Order becomes angle and numeric value becomes height.`,
+  read:[`An alphabet is the first geometry of a written language: an ordered set. Putting it on a circle turns order into angle, so every letter has a place you can point at and a neighbour on each side.`,`Hebrew and Greek letters also carry standard numeric values, a historical fact of both writing systems. Here those values become height. This is a drawing choice of this explorer, and no meaning is read from it.`],
+  record:{kernel:'explorer/letter-ring',alphabet:A.name,count:A.letters.length,layout:{angle:'2π·index/count, clockwise from far side',height:'0.45 + 0.95·log10(value)'},focus:L,letters:A.letters.map((g,k)=>[g,A.names[k],A.values[k]])}}}
+ if(s==='words'){const ls=wordLetters(word).filter(x=>x.A===alpha),vals=ls.map(x=>alpha.values[x.i]);const pts=ls.map(x=>ringXZ(alpha,x.i));let len=0;for(let k=1;k<pts.length;k++)len+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
+  return{station:s,tags:['DEFINITION','ESTABLISHED'],
+  see:['The green ball is the first letter, the red diamond the last. Each step is an arc, and later arcs rise higher, so you can read the order from the height of the arcs, and the numbers on them.','A ring hovering over one letter means the same letter twice in a row.','Words with the same letters in a different order land on the same points but trace a different path.','Click letters on the ring to spell a word, or type one in the box.'],
+  words:ls.length?`The word ${word} has ${ls.length} letters: ${ls.map(x=>alpha.names[x.i]).join(', ')}. Its path visits ${new Set(ls.map(x=>x.i)).size} distinct points of the ring.`:`No ${alpha.name} letters found in “${word}”. Type a word in the ${alpha.name} alphabet.`,
+  read:['A word is an ordered visit to points of the alphabet ring, so it becomes a path. The path is exact: from it you can read the word back, letter by letter.','The sum of the letter values is plain arithmetic and is shown as a fact. Any reading that gives that number a meaning belongs in an overlay with the INTERPRETIVE tag, never in the address itself.'],
+  record:{kernel:'explorer/word-path',input:word,normalized:ls.map(x=>x.ch).join(''),alphabet:alpha.name,indices:ls.map(x=>x.i),values:vals,value_sum:vals.reduce((a,b)=>a+b,0),path_length_units:+len.toFixed(3),distinct_points:new Set(ls.map(x=>x.i)).size}}}
+ if(s==='verses'){const T=tileOf(verse);return{station:s,tags:['DEFINITION','COMPUTED','HEURISTIC'],
+  see:['The box is the space of residues: X mod 881, X mod 883 and X mod 887. The bright point is this verse.','The faint chain shows the next 24 verse numbers. Each step adds the same amount to all three remainders, so the chain marches diagonally and wraps around the walls: neighbours in the text soon land far apart, and being close here says nothing about being close in the text.','On the right, the 64 bits of the tile, bit 63 at the top left. Raised, lit cubes are 1. Colour marks the field: blue core, orange form, purple witness, green gate.'],
+  words:`${BOOKS[verse.book-1]} ${verse.ch}:${verse.v} in the ${WIT[verse.wit]}, ${LANG[verse.lang]}. Address X is ${T.X}; residues ${T.res.join(', ')}; tile ${T.hex}.`,
+  read:['A verse tile is an address, not the text. Book, chapter, verse and token are packed into one number X, and X is stored as three remainders. The Chinese remainder theorem gets X back exactly.','The first hex digit is the Form ID, 5, which puts the tile in Mode II, Address: a verse is a place. The low 48 bits are the verse key. Readings of a verse live in Mode III Meaning tiles that carry the same key, so one mask joins a reading to its verse.','Form ID at bits 60–63 is decided (D1, 2026-12-12). The rest of this layout is provisional: it keeps the BIBLE-VERSE-1 fields and moves them under the new Form ID, pending the official re-layout (D1 migration step 2).'],
+  record:{kernel:'BIBLE-VERSE-1 reference tile, Mode II Address, Form 0x5 (provisional re-layout after D1)',tile:T.hex,key48:T.key,X:T.X,residues:{mod881:T.res[0],mod883:T.res[1],mod887:T.res[2]},fields:{form_id_60_63:5,gate_48_55:'0x'+T.gate.toString(16),scheme_40_43:verse.scheme,witness_36_39:verse.wit,scale_32_35:0,core_0_29:T.core},decoded:decodeTile(T.hex)}}}
+ if(s==='books'){const n=byId[bookSel],c=checkBook(n);return{station:s,tags:['ESTABLISHED','DEFINITION','COMPUTED'],
+  see:['Each book appears twice. A cube marks where the codex order puts it (each letter steps toward one of the 8 corners); a diamond marks where the named divisions put it (each letter steps toward one of the 6 face centres).','A thin amber thread joins the two. It stands for the one quaternion γ that certifies both addresses.','The Old Testament gathers toward one corner and the New Testament toward another, because their first letters differ. Click a cube or diamond to select a book, and its two full paths light up.'],
+  words:`${n.name}: face word ${n.w5}, vertex word ${n.w7}, cube sectors ${n.sec}, certificate γ = (${n.g.join(', ')}). Canons: ${n.canons||'none recorded'}.`,
+  read:['The ancient witnesses order the same books two ways: by named divisions (Torah, Prophets, Writings; Gospels, Paul…) and by the physical sequence of the great Greek codices. On the Abrahamic Cube, each order is a path of letters, and one integer quaternion γ records both paths at once.',`The positions drawn here halve their step at each letter. That drawing is a choice of this explorer. The exact object is γ, and its norm is checked live below.`],
+  record:{kernel:'Abrahamic Cube S1 placement',id:n.id,name:n.name,canons:n.canons,w5:n.w5,w7:n.w7,sector_path:n.sec,gamma:n.g,first_parent:n.fp,last_parent:n.lp,checks:{norm_gamma:c.norm,expected:c.want,norm_ok:c.ok,primitive:c.prim},source:'placements.json, certificates sha256 e1518da09ccbbc0e'}}}
+ if(s==='modes'){const m=MODES[modeSel];return{station:s,tags:['DEFINITION','HEURISTIC','OPEN'],
+  see:['Five plinths, five solids: the only convex regular polyhedra, so there is no sixth mode to add.','The grey arcs join dual pairs: cube and octahedron (Address and Carrier), icosahedron and dodecahedron (Meaning and Memory). The tetrahedron is its own dual.','Click a solid to see its default 64-bit kernel below.'],
+  words:`Mode ${m.n}, ${m.name}: ${m.solid} with ${m.vef[0]} vertices, ${m.vef[1]} edges and ${m.vef[2]} faces. Forms ${m.forms}. A word in this mode is ${m.is}. Default kernel ${m.kernel}.`,
+  read:['Every SHD-CCP 64-bit word belongs to one of five modes, fixed by its 4-bit Form ID, so a reader knows what kind of thing it holds before it knows the exact layout.','A verse address lives in Mode II at Form 0x5 (a place); the meaning of the verse belongs to Mode III; streams that carry other formats ride in Mode V. The table is a DEFINITION; the default kernels are HEURISTIC.'],
+  record:{kernel:m.kernel,mode:m.n,name:m.name,solid:m.solid,V_E_F:m.vef,dual:m.dual,forms:m.forms,mode_rule:'mode = form==0xF ? 5 : (form>>2)+1',layout_msb_first:[['Form ID',4],...m.f]}}}
+ const T=tileOf(verse),mm=match();return{station:'match',tags:['DEFINITION','OPEN'],
+  see:['The amber ring in the middle is the shared anchor: one verse key.','Left, in green: what a person is shown. Right, in blue: what an agent reads. The lines meet at the same anchor.','Behind, the anchor\'s 64 bits as a flat 8 by 8 grid.'],
+  words:`Anchor ${T.key} (${BOOKS[verse.book-1]} ${verse.ch}:${verse.v}). Your channels: ${mm.human.join(', ')}. Agent channels: ${mm.agent.join(', ')}. Shared: ${mm.shared.join(', ')||'none'}.`,
+  read:['People do not share one inner picture. Some see shapes vividly, some think in words, some need high contrast or no colour, some cannot use motion. Agents have no picture at all; they hold structured records and associative memory. What they can share is an anchor.','So the protocol is: one exact anchor per thing (a verse key, a node id, a certificate); each mind declares the channels it reads; the explorer renders the anchor in each declared channel and reports which channels overlap. When a person says “this point” and an agent says “key 0x…”, both are pointing at the same tile, and either can check it.','Open: how agents should declare their profile across systems, and which Form ID position the repositories settle on.'],
+  record:{kernel:'explorer/match',anchor:{key48:T.key,tile:T.hex},human_profile:{channels:mm.human,palette:S.palette,motion:S.motion,labels:S.labels,text:S.text},agent_profile:agent,shared_channels:mm.shared,renderings:{sight:'lit point at residues '+T.res.join(','),words:`${BOOKS[verse.book-1]} ${verse.ch}:${verse.v}`,structure:T.hex}}}
+}
+function match(){const human=S.mode==='text'?['words','structure']:['sight','words',...(S.sound==='on'?['sound']:[]),...(S.primary==='struct'?['structure']:[])];
+ return{human,agent:agent.channels,shared:human.filter(c=>agent.channels.includes(c))}}
+function controls(){const s=ST[cur].id;
+ if(s==='letters'||s==='words'){let h=`<div class="row"><button data-al="HEB" class="${alpha===HEB?'on':''}">Hebrew</button><button data-al="GRK" class="${alpha===GRK?'on':''}">Greek</button></div>`;
+  if(s==='words')h+=`<label style="flex:1">Word<input id="win" value="${esc(word)}" dir="auto" autocomplete="off" spellcheck="false"></label><div class="row">${alpha.presets.map(p=>`<button data-w="${esc(p)}" lang="${alpha===HEB?'he':'el'}">${esc(p)}</button>`).join('')}<button id="clr">Clear</button><button id="hear">Hear it</button></div>`;
+  return h}
+ if(s==='verses'||s==='match')return`<label>Book<select id="vb">${BOOKS.map((b,i)=>`<option value="${i+1}"${verse.book===i+1?' selected':''}>${b}</option>`).join('')}</select></label>
+  <label>Chapter<input id="vc" type="number" min="0" max="151" value="${verse.ch}" style="width:5.5em"></label><label>Verse<input id="vv" type="number" min="0" max="176" value="${verse.v}" style="width:5.5em"></label>
+  <label>Witness<select id="vw">${WIT.map((w,i)=>`<option value="${i}"${verse.wit===i?' selected':''}>${w}</option>`).join('')}</select></label>
+  <label>Language<select id="vl">${LANG.map((w,i)=>`<option value="${i}"${verse.lang===i?' selected':''}>${w}</option>`).join('')}</select></label>
+  <div class="row"><button data-v="1,1,1,1,5,0">Gen 1:1</button><button data-v="43,1,1,5,0,2">John 1:1</button><button data-v="19,119,176,1,5,0">Ps 119:176</button><button data-v="43,3,16,5,0,2">John 3:16</button><button data-v="66,22,21,5,0,2">Rev 22:21</button></div>`;
+ if(s==='books')return`<div class="row">${[['all','All 89'],['P','Protestant'],['C','Catholic'],['O','Orthodox'],['E','Ethiopian']].map(([k,t])=>`<button data-c="${k}" aria-pressed="${canon===k}">${t}</button>`).join('')}</div>
+  <label style="flex:1">Book<select id="bs">${nodes.map(n=>`<option value="${esc(n.id)}"${n.id===bookSel?' selected':''}>${esc(n.name)}</option>`).join('')}</select></label>`;
+ if(s==='modes')return`<div class="row">${MODES.map((m,i)=>`<button data-m="${i}" aria-pressed="${modeSel===i}">${m.n} ${m.name}</button>`).join('')}</div>`;
+ return''}
+function bitsBar(f){const tot=f.reduce((a,b)=>a+b[1],0),cs=['#fbbf24','#22d3ee','#e879f9','#34d399','#38bdf8','#c084fc','#fb7185'];return`<div class="bits" role="img" aria-label="Bit layout: ${f.map(x=>x[0]+' '+x[1]+' bits').join(', ')}">${f.map((x,i)=>`<span style="width:${x[1]/tot*100}%;background:${cs[i%cs.length]}" title="${esc(x[0])} · ${x[1]} bits">${x[1]>=8?esc(x[0]):''}</span>`).join('')}</div>`}
+function render(){const d=describe(),s=ST[cur];
+ $('#pnum').textContent=`Station ${cur+1} of 6`;$('#ptitle').textContent=s.title;$('#ptags').innerHTML=chips(d.tags);$('#controls').innerHTML=S.mode==='text'?'':controls();
+ document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',t.id==='t-'+tab));
+ let h='';if(tab==='see')h=`<p>${esc(d.words)}</p><ul>${d.see.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`+extra(d);
+ else if(tab==='read')h=d.read.map(p=>`<p>${esc(p)}</p>`).join('')+extra(d);
+ else h=`<button id="copy">Copy record</button> <span id="copied" style="color:var(--muted);font-size:14px"></span><pre>${esc(JSON.stringify(d.record,null,1))}</pre>`;
+ $('#tabbody').innerHTML=h;if(S.mode==='text')renderText()}
+function extra(d){const r=d.record;
+ if(d.station==='books')return`<dl class="kv"><dt>N(γ)</dt><dd>${r.checks.norm_gamma}</dd><dt>expected</dt><dd>${esc(r.checks.expected)}</dd><dt>check</dt><dd class="${r.checks.norm_ok&&r.checks.primitive?'chk':'bad'}">${r.checks.norm_ok?'norm matches':'norm differs'}, ${r.checks.primitive?'primitive':'not primitive'} (computed now in your browser)</dd></dl>`;
+ if(d.station==='modes')return`<p style="margin-top:12px"><b>${esc(MODES[modeSel].kernel)}</b>, most significant bit first:</p>`+bitsBar(r.layout_msb_first);
+ if(d.station==='verses')return`<p style="margin-top:12px">Tile fields, most significant bit first:</p>`+bitsBar([['form 0x5',4],['res.',4],['gate',8],['res.',4],['scheme',4],['witness',4],['scale',4],['0',2],['core residues',30]]);
+ if(d.station==='words'){const r2=r;return r2.values.length?`<dl class="kv"><dt>values</dt><dd>${r2.values.join(' + ')}</dd><dt>sum</dt><dd>${r2.value_sum}</dd><dt>path</dt><dd>${r2.path_length_units} units, ${r2.distinct_points} points</dd></dl>`:''}
+ if(d.station==='match'){const m=match();return`<dl class="kv"><dt>you</dt><dd>${m.human.join(', ')}</dd><dt>agent</dt><dd>${m.agent.join(', ')}${agent.declared?'':' (default profile)'}</dd><dt>shared</dt><dd class="${m.shared.length?'chk':'bad'}">${m.shared.join(', ')||'none: add a channel under Calibrate'}</dd></dl>`}
+ return''}
+function renderText(){const keep=cur,parts=[];for(let i=0;i<6;i++){cur=i;const d=describe(),c=[1,2,3,4].includes(i)?controls():'';parts.push(`<section id="sec-${ST[i].id}"><h2>${i+1}. ${esc(ST[i].title)}</h2><div class="tags">${chips(d.tags)}</div>${c?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${c}</div>`:''}${d.read.map(p=>`<p>${esc(p)}</p>`).join('')}<p><b>${esc(d.words)}</b></p>${extra(d)}<details><summary>Structure</summary><pre>${esc(JSON.stringify(d.record,null,1))}</pre></details></section>`)}cur=keep;
+ $('#tdoc').innerHTML=`<h1 style="font-size:clamp(28px,4vw,44px);margin:8px 0 6px">Language, drawn as geometry</h1><p style="color:var(--muted)">Text and structure view. Every exhibit of the 3D hall, as words and records. Change the inputs inside each section; switch to the hall under Calibrate.</p>`+parts.join('')}
+
+/* ---------- events ---------- */
+function rebuildFor(st){if(!scene)return;if(st==='al'){buildLetters(0);buildLetters(1)}if(st==='w')buildLetters(1);if(st==='v'){buildVerse();buildMatch()}if(st==='b')buildCube();if(st==='m')buildModes();applyLabels()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+ if(D.al){alpha=D.al==='HEB'?HEB:GRK;word=alpha.presets[0];letterSel=null;rebuildFor('al');render()}
+ if(D.w!=null){word=D.w;rebuildFor('w');render();hear(false)}
+ if(b.id==='clr'){word='';rebuildFor('w');render();$('#win')&&$('#win').focus()}
+ if(b.id==='hear')hear(true);
+ if(D.v){const[bk,c,v,w,sc,l]=D.v.split(',').map(Number);Object.assign(verse,{book:bk,ch:c,v,wit:w,scheme:sc,lang:l});rebuildFor('v');render()}
+ if(D.c){canon=D.c;rebuildFor('b');render()}
+ if(D.m!=null){modeSel=+D.m;rebuildFor('m');render()}
+ if(b.id==='copy'){const t=JSON.stringify(describe().record,null,1);navigator.clipboard.writeText(t).then(()=>$('#copied').textContent='Copied',()=>$('#copied').textContent='Copy was blocked; select the text instead')}
+ if(b.matches('[role=tab]')){tab=b.id.slice(2);render();b.focus()}
+ if(D.start){S.mode=D.start;save();$('#intro').hidden=true;applyMode();go(cur)}
+ if(D.set){S[D.set]=D.val;save();if(D.set==='mode')applyMode();if(['palette','text','labels'].includes(D.set)){document.body.classList.toggle('large',S.text==='large');buildWorld()}if(D.set==='labels')applyLabels();if(D.set==='primary')tab=S.primary;settingsUI();render()}
+});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.matches('[role=tab]')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const ts=[...document.querySelectorAll('[role=tab]')],k=(ts.indexOf(t)+(e.key==='ArrowRight'?1:2))%3;ts[k].click()}
+ if(e.key==='Escape'&&!$('#cal').hidden){$('#cal').hidden=true;$('#calib').focus()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='win'){word=t.value;rebuildFor('w');const p=t.selectionStart;render();const n=$('#win');n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{const t=e.target,v=+t.value;
+ if(t.id==='vb')verse.book=v;if(t.id==='vc')verse.ch=Math.max(0,Math.min(151,v|0));if(t.id==='vv')verse.v=Math.max(0,Math.min(176,v|0));if(t.id==='vw')verse.wit=v;if(t.id==='vl')verse.lang=v;
+ if(['vb','vc','vv','vw','vl'].includes(t.id)){rebuildFor('v');render()}
+ if(t.id==='bs'){bookSel=t.value;rebuildFor('b');render()}});
+let actx=null;function hear(force){if(S.sound!=='on'&&!force)return;try{actx=actx||new AudioContext();const ls=wordLetters(word).filter(x=>x.A===alpha);let t=actx.currentTime+.05;
+ ls.forEach(x=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=220*2**(2*x.i/alpha.letters.length);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.35);t+=.36})}catch(e){}}
+function settingsUI(){$('#setbox').innerHTML=SETS.map(([k,l,o])=>`<fieldset><legend>${l}</legend><div class="opts">${Object.entries(o).map(([v,t])=>`<button data-set="${k}" data-val="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div></fieldset>`).join('')}
+function applyMode(){document.body.classList.toggle('text',S.mode==='text'||!has3d);applyLabels();render()}
+$('#calib').onclick=()=>{settingsUI();$('#cal').hidden=false;$('#cal button').focus()};$('#calok').onclick=()=>{$('#cal').hidden=true;$('#calib').focus()};
+$('#prev').onclick=()=>{go(cur-1);if(S.mode==='text')document.getElementById('sec-'+ST[cur].id).scrollIntoView()};$('#next').onclick=()=>{go(cur+1);if(S.mode==='text')document.getElementById('sec-'+ST[cur].id).scrollIntoView()};
+$('#reintro').onclick=()=>{$('#cal').hidden=true;$('#intro').hidden=false;$('#intro button').focus()};
+$('#mini').onclick=()=>{$('#panel').classList.toggle('min');window._resize&&window._resize()};
+
+$('#sbtns').innerHTML=ST.map((s,i)=>`<button data-go="${i}" aria-label="Station ${i+1}: ${s.title}">${i+1} <span class="sl">${SHORT[i]}</span></button>`).join('');
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(+b.dataset.go);if(S.mode==='text')document.getElementById('sec-'+ST[cur].id).scrollIntoView()});
+
+/* ---------- agent API ---------- */
+window.SHDCCP_EXPLORER={version:'0.3.0',root:'BioChainAI/BioChain-AI/scripture-geometry-explorer/',
+ describe:()=>describe(),stations:()=>ST.map(s=>({id:s.id,title:s.title})),
+ focus:id=>{const i=ST.findIndex(s=>s.id===id||s.title===id);if(i<0)throw Error('unknown station');go(i);return describe()},
+ verseTile:(b,c,v,o={})=>{const q={book:b,ch:c,v,wit:o.witness??0,scheme:o.scheme??0,lang:o.lang??0,disputed:o.disputed??0};const T=tileOf(q);return{tile:T.hex,key48:T.key,X:T.X,residues:T.res}},
+ decodeTile:h=>decodeTile(h),
+ book:id=>{const n=byId[id];if(!n)throw Error('unknown id');bookSel=id;rebuildFor('b');if(cur===3)render();return{...n,checks:checkBook(n)}},
+ word:t=>{word=t;const ls=wordLetters(t);if(ls[0])alpha=ls[0].A;rebuildFor('al');render();return describe().record},
+ calibrate:p=>{if(p.mind==='agent'){agent={...agent,...p,declared:true};rebuildFor('v')}else{for(const k of Object.keys(DEF))if(p[k]!=null)S[k]=p[k];save();applyMode();buildWorld()}render();return match()},
+ match:()=>match()};
+
+/* ---------- start ---------- */
+document.body.classList.toggle('large',S.text==='large');
+const h0=ST.findIndex(s=>s.id===location.hash.slice(1));if(h0>=0)cur=h0;
+addEventListener('hashchange',()=>{const i=ST.findIndex(s=>s.id===location.hash.slice(1));if(i>=0&&i!==cur)go(i)});
+const fontsReady=document.fonts?Promise.race([Promise.all([document.fonts.load('700 96px "Noto Sans Hebrew"','א'),document.fonts.load('600 48px Inter'),document.fonts.load('400 40px "Fira Code"')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
+fontsReady.then(()=>{if(has3d)init3d();if(!has3d)S.mode='text';applyMode();go(cur);
+ if(fresh){$('#intro').hidden=false;$('#intro button').focus()}});
+}
+</script>
+</body>
+</html>
