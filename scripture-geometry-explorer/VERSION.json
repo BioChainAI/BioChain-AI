@@ -1,0 +1,124 @@
+{
+ "format": "biochain-version-ledger/1",
+ "name": "Scripture geometry explorer",
+ "description": "Version ledger of the Scripture geometry explorer. This folder in BioChainAI/BioChain-AI is the root: every version is made here first and recorded here, newest first, with the SHA-256 of each file and the sources it was built from (repository, commit, path and SHA-256). The copies listed under copies are byte-for-byte copies; each keeps a VENDOR.json naming its version and the same SHA-256s, so any copy traces back to an entry in this ledger by content. To release: change index.html here, stamp the version in its manifest, add an entry, then copy index.html and verify.mjs into each copy and update its VENDOR.json. node verify.mjs checks this ledger; in a copy, node verify.mjs --root <path to this folder> (or --online) checks the copy against it.",
+ "root": {
+  "repository": "BioChainAI/BioChain-AI",
+  "path": "scripture-geometry-explorer/"
+ },
+ "current": "0.3.0",
+ "copies": [
+  {
+   "repository": "BioChainAI/SHD-CCP",
+   "path": "scripture-geometry-explorer/",
+   "pin": "scripture-geometry-explorer/VENDOR.json"
+  },
+  {
+   "repository": "BioChainAI/Ebayednoob",
+   "path": "Pages/Abrahamic Cube/scripture/explorer/",
+   "pin": "Pages/Abrahamic Cube/scripture/explorer/VENDOR.json"
+  }
+ ],
+ "versions": [
+  {
+   "version": "0.3.0",
+   "date": "2026-12-12",
+   "parent": "0.2.0",
+   "files": {
+    "index.html": "bba18dfd8f5e6b8d03aa195064ad71b83446ee14ff9127019878f86a95740a3c",
+    "verify.mjs": "fcc1401cb920955dd3d940752750921943f657cd539c8bd6f71863f8d3b7bef2"
+   },
+   "changes": [
+    "First release in the repositories: one root copy here and pinned copies in SHD-CCP and Ebayednoob.",
+    "The version and the root are stamped in the page (manifest, SHDCCP_EXPLORER.version and .root, and a line under Calibrate).",
+    "The settings key is now scripture-geometry/settings in localStorage (was sge-settings), a namespace shared by every copy on the same origin."
+   ],
+   "sources": [
+    {
+     "what": "Abrahamic Cube S1 placements: 89 nodes, words w5 and w7, sector paths and certificates (embedded in the page)",
+     "repository": "BioChainAI/Ebayednoob",
+     "commit": "5c7d29666fe0ac2b4d77adeffc65aa8733da13ba",
+     "path": "Pages/Abrahamic Cube/scripture/results/placements.json",
+     "sha256": "d63b9e59269474a0b0b3137acea2255ef4ee7c4ad42c6810c089cfb8fab624d8"
+    },
+    {
+     "what": "Sector and face-centre generators S7 and S5 (the cube's vertex and face directions)",
+     "repository": "BioChainAI/Ebayednoob",
+     "commit": "5c7d29666fe0ac2b4d77adeffc65aa8733da13ba",
+     "path": "Pages/Abrahamic Cube/reference/acref/quat.py",
+     "sha256": "25cc47a06419ea349400e8a6ac3fdee8734a606c83957e393b066729bc7408fb"
+    },
+    {
+     "what": "The five canonical modes: Form ranges, solids, default kernels",
+     "repository": "BioChainAI/SHD-CCP",
+     "commit": "afceb6f3c49f7a954d6cd085bdcd583cf6d5f112",
+     "path": "SHD-CCP_Kernel_Ontology/00_Ontology_Core/five_canonical_modes.md",
+     "sha256": "0544a874f18538aa713de6a687c3a839cd738fadbcd06fba5be08a0c8feb9c6a"
+    },
+    {
+     "what": "D1: the Form ID sits at bits 60-63; the verse key moves to Mode II at Form 0x5",
+     "repository": "BioChainAI/SHD-CCP",
+     "commit": "afceb6f3c49f7a954d6cd085bdcd583cf6d5f112",
+     "path": "decisions/D1-form-id-position/README.md",
+     "sha256": "48f552d6338e43eccf05cd96b78bfa0334514eef8826656295584210fe66787f"
+    },
+    {
+     "what": "Scripture Form assignments (0x5 Address, 0x8 Meaning, 0xF Carrier)",
+     "repository": "BioChainAI/SHD-CCP",
+     "commit": "afceb6f3c49f7a954d6cd085bdcd583cf6d5f112",
+     "path": "decisions/forms/README.md",
+     "sha256": "2d9aa9a717e431be9bf9601d510473f5ec5a9a990c0ebce3673be272755d83f7"
+    },
+    {
+     "what": "BIBLE-VERSE-1 draft profile and reference codec: address X, CRT core (881, 883, 887), gate, witness and scheme registries. Not yet in a repository",
+     "repository": null,
+     "path": "Geometric Scripture project files: verse-tile-spec/BIBLE-VERSE-1_einstein_tile_profile.md",
+     "sha256": "f019442f80f4ed57a93f1f511d148db2d397a4d47ab8c9c36d18bcc2c99ffaca"
+    },
+    {
+     "what": "BIBLE-VERSE-1 reference codec (the page's tiles keep its address, core and gate; Gen 1:1 core 0x00c1397a)",
+     "repository": null,
+     "path": "Geometric Scripture project files: verse-tile-spec/bible_verse_tile.py",
+     "sha256": "48d8255e8e44f9013d578ee9b237bc0def2cb5178c7d0e219ad1a1138c2e9019"
+    }
+   ],
+   "runtime": [
+    {
+     "what": "three.js r128 (WebGL)",
+     "url": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+     "note": "loaded at run time; the same build as the three@0.128.0 that SHD-CCP vendors"
+    },
+    {
+     "what": "Fonts: Inter, Fira Code, Noto Sans Hebrew",
+     "url": "https://fonts.googleapis.com/css2",
+     "note": "loaded at run time; system fonts are the fallback"
+    }
+   ]
+  },
+  {
+   "version": "0.2.0",
+   "date": "2026-12-12",
+   "parent": "0.1.0",
+   "files": null,
+   "published_as": "private claude.ai artifact draft, version 1797068992-60b7; not committed, bytes not retained",
+   "changes": [
+    "Verse tiles follow D1: Form 0x5 (Mode II Address) at bits 60-63. Provisional layout: gate 48-55, scheme 40-43, witness 36-39, scale 32-35, CRT core 0-29; bits 44-47 and 56-59 reserved; the overlay fields are dropped because readings move to Meaning-mode tiles. Gen 1:1 in the Masoretic Text is 0x50c0051000c1397a."
+   ],
+   "sources_changed": [
+    "SHD-CCP decisions/D1-form-id-position/README.md",
+    "SHD-CCP decisions/forms/README.md"
+   ]
+  },
+  {
+   "version": "0.1.0",
+   "date": "2026-12-12",
+   "parent": null,
+   "files": null,
+   "published_as": "private claude.ai artifact draft, version 1797068884-fbac; not committed, bytes not retained",
+   "changes": [
+    "Six stations: letters as points, words as paths, verses as BIBLE-VERSE-1 tiles, books on the Abrahamic Cube, the five modes, and the shared anchor between a person and an agent. Three channels per exhibit (See, Read, Structure), mind's-eye calibration and the SHDCCP_EXPLORER agent interface.",
+    "Verse tiles used the BIBLE-VERSE-1 draft layout as written: Form 2 at bits 40-43 (SHDCCP-EINSTEIN-1). Gen 1:1 was 0x00c0521000c1397a, matching the draft's reference codec."
+   ]
+  }
+ ]
+}

@@ -1,5 +1,6 @@
-# Byte-exact files: pinned by SHA-256 (tests/vendor/VENDOR.json, src/biomesh/VENDOR.json), so no line-ending conversion.
+# Byte-exact files: pinned by SHA-256 (tests/vendor/VENDOR.json, src/biomesh/VENDOR.json, scripture-geometry-explorer/VERSION.json), so no line-ending conversion.
 tests/vendor/** -text
 src/biomesh/biomesh-core.js -text
 src/biomesh/biomesh-engine-check.js -text
 src/biomesh/VENDOR.json -text
+scripture-geometry-explorer/** -text
