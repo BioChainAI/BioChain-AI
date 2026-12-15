@@ -1,0 +1,92 @@
+# Founder Links: turns a verified donor claim into a pull request that adds one entry to
+# founders/registry.json. See founders/README.md.
+#
+# Trigger: a maintainer adds the founder-verified label to an issue opened from the
+# "Claim a Founder Link" form, after checking the donation in the GitHub Sponsors dashboard and
+# adding exactly one tier label (tier:founding, tier:silver, tier:gold, tier:legacy).
+#
+# Safety:
+#   - Only runs when the person who added the label has write, maintain or admin permission.
+#   - The issue body is untrusted. It is never put into a shell command; protocol/founder_links.py
+#     reads it from the event file and only keeps a display name the donor consented to show.
+#   - The holder is the issue's author, and the tier is the maintainer's label, never form input.
+#   - Nothing is merged automatically: the workflow opens a pull request for a maintainer to merge.
+#   - Needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
+# Actions are pinned to commits (the tag in the comment), as in biochain-ci.yml.
+name: Founder Links
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: founder-links
+  cancel-in-progress: false
+
+jobs:
+  issue-link:
+    name: Add a Founder Link from a verified claim
+    if: >-
+      github.event.label.name == 'founder-verified' &&
+      contains(github.event.issue.labels.*.name, 'founder-claim') &&
+      github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Check who added the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          perm=$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission)
+          case "$perm" in
+            admin|maintain|write) echo "label added by a maintainer ($perm)";;
+            *) echo "::error::founder-verified was added by someone without write access"; exit 1;;
+          esac
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Add the entry
+        id: add
+        run: python3 -B -I protocol/founder_links.py claim-from-event --registry founders/registry.json
+      - name: Verify the registry
+        run: |
+          python3 -B -I protocol/founder_links.py verify --registry founders/registry.json
+          python3 -B -I protocol/founder_links.py
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          ISSUE: ${{ github.event.issue.number }}
+          SERIAL: ${{ steps.add.outputs.serial }}
+          TIER: ${{ steps.add.outputs.tier }}
+          HOLDER: ${{ steps.add.outputs.handle }}
+          TILE: ${{ steps.add.outputs.tile }}
+        run: |
+          branch="founder-link/issue-$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add founders/registry.json
+          git commit -m "Founder Link #$SERIAL ($TIER) for @$HOLDER" -m "Closes #$ISSUE"
+          git push origin "$branch"
+          body=$(printf 'Adds Founder Link #%s at tier %s for @%s, tile `%s`.\n\nCloses #%s\n\nThe registry verified in the workflow. Merge to issue the link.' \
+            "$SERIAL" "$TIER" "$HOLDER" "$TILE" "$ISSUE")
+          url=$(gh api "repos/$REPO/pulls" -f title="Founder Link #$SERIAL ($TIER) for @$HOLDER" \
+            -f head="$branch" -f base="$BASE" -f body="$body" --jq .html_url)
+          gh api "repos/$REPO/issues/$ISSUE/comments" \
+            -f body="Thank you! Your Founder Link is ready for review in $url. It is issued when that pull request is merged." >/dev/null

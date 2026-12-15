@@ -1,0 +1,55 @@
+name: Claim a Founder Link
+description: You donated to BioChain AI and want your Founder Link on the first validation biochain.
+title: "Founder Link claim"
+labels: ["founder-claim"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for supporting BioChain AI. A maintainer checks your donation and then issues your
+        Founder Link to the GitHub account that opens this issue. Please do not post receipts,
+        amounts, emails or addresses here: this issue is public.
+
+        If you donated privately, or want your link without a public GitHub handle, do not use this
+        form. Write to the maintainers instead and they will issue a private link (see founders/README.md).
+  - type: dropdown
+    id: route
+    attributes:
+      label: How did you donate?
+      options:
+        - GitHub Sponsors
+        - Another way (a maintainer will ask you privately)
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier you donated at
+      description: A maintainer confirms the tier from the donation record.
+      options:
+        - Founding ($10)
+        - Silver ($50)
+        - Gold ($100)
+        - Legacy ($500 or more)
+    validations:
+      required: true
+  - type: input
+    id: display-name
+    attributes:
+      label: Display name (optional)
+      description: Shown in the founders registry only if you tick "Show my display name" below. At most 64 characters.
+  - type: checkboxes
+    id: listing
+    attributes:
+      label: Public listing
+      options:
+        - label: Show my display name in the founders registry
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Terms
+      options:
+        - label: >-
+            I understand a Founder Link is a non-transferable thank-you record. It is not a coin, token,
+            share, investment, vote or claim on any future asset, and my donation is not refundable for it.
+          required: true
