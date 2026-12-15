@@ -22,6 +22,7 @@ implementation and is never modified.
 | Understand the protocol core | [`protocol/README.md`](protocol/README.md) |
 | Build or run the Harmonic Cocoon entrainment subsystem (standalone; optional BioChain bridge) | [`Nested_Harmonic_Cocoon/`](Nested_Harmonic_Cocoon/README.md) |
 | Explore language as geometry in 3D (letters, words, verse tiles, the books on the Abrahamic Cube, the five modes), or find the root version of that explorer | [`scripture-geometry-explorer/`](scripture-geometry-explorer/README.md) — the root copy and its version ledger `VERSION.json`; SHD-CCP and Ebayednoob hold pinned copies |
+| Donate, or issue a donor's Founder Link (tiers $10, $50, $100, $500+) | [`founders/`](founders/README.md) — the program, the claim flow and the hash-chained registry |
 
 ## Architecture (four layers)
 
