@@ -5,8 +5,8 @@
 #              Biomesh core against src/biomesh/VENDOR.json and against the code it replaced, which needs the
 #              git history; the RFC 07 contract vectors in tests/vendor/; the app layer's strict verdicts)
 #   protocol — every protocol/*.py self-test and tests/protocol/test_*.py, run with python3 -B -I
-#   static   — storage policy, audit-log kinds against the rules, CDN version and integrity pins, and the
-#              generated core's hashes (tools/sync-from-owl.mjs --verify), offline
+#   static   — storage policy, audit-log kinds against the rules, CDN version and integrity pins, no plain Discord
+#              invite in the site's files, and the generated core's hashes (tools/sync-from-owl.mjs --verify), offline
 #   owl-sync — regenerates src/biomesh/biomesh-core.js from a public checkout of BioChainAI/Owl-Academy at the
 #              commit pinned in tools/sync-from-owl.mjs, and fails if the committed files differ (network)
 #   cdn      — each pinned CDN file still matches its integrity value (network)

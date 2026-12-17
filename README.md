@@ -23,6 +23,7 @@ implementation and is never modified.
 | Build or run the Harmonic Cocoon entrainment subsystem (standalone; optional BioChain bridge) | [`Nested_Harmonic_Cocoon/`](Nested_Harmonic_Cocoon/README.md) |
 | Explore language as geometry in 3D (letters, words, verse tiles, the books on the Abrahamic Cube, the five modes), or find the root version of that explorer | [`scripture-geometry-explorer/`](scripture-geometry-explorer/README.md) — the root copy and its version ledger `VERSION.json`; SHD-CCP and Ebayednoob hold pinned copies |
 | See how BioChain AI and the SHD-CCP protocol link up: two agents share one 64-bit seed and exchange only 8-byte delta opcodes (an interactive illustration) | [`biochain-shd-ccp-visualizer/`](biochain-shd-ccp-visualizer/README.md) — the root copy and its version ledger `VERSION.json`; SHD-CCP holds a pinned copy |
+| Join BioChain AI development on Discord | the **Developer hub** on the landing page ([`index.html#devhub`](https://biochainai.github.io/BioChain-AI/#devhub)): the invite appears after a short check on the 64-bit SHD-CCP cube (`src/util/devhub-gate.js`). The invite is sealed in the page, never written as plain text; to change it, run `node tools/seal-invite.mjs <invite URL>` and paste the printed value into `data-sealed` |
 | Donate, or issue a donor's Founder Link (tiers $10, $50, $100, $500+) | [`founders/`](founders/README.md) — the program, the claim flow and the hash-chained registry |
 
 ## Architecture (four layers)
@@ -84,7 +85,7 @@ and nothing deploys.
 | unit | `crypto-core.js` signatures and goldens, identity and signing-key writes, the scenario files; the generated core against `src/biomesh/VENDOR.json` and against the code it replaced; the RFC 07 contract vectors (`tests/vendor/`); the app layer's strict verdicts, kinds and audit | `BC_REQUIRE_HISTORY=1 node --test "tests/unit/*.test.mjs"` (needs git history) |
 | protocol | every `protocol/*.py` self-test, and the contract vectors against `stream_packet` and the BIOSEED/1 rule | `python3 -B -I tests/protocol/run_selftests.py` |
 | owl-sync | regenerates the generated files in `src/biomesh/` (`biomesh-core.js`, `biomesh-engine-check.js`, `VENDOR.json`) from a checkout of Owl Academy at the pinned commit and compares (network) | `node tools/sync-from-owl.mjs --owl <Owl-Academy checkout> --check` |
-| static | storage policy, CDN version and integrity pins, audit-log kinds against the rules; the generated files against `src/biomesh/VENDOR.json` and `OWL_COMMIT` (hashes, headers, rewrites; offline) | `node tests/static/run-all.mjs` and `node tools/sync-from-owl.mjs --verify` |
+| static | storage policy, CDN version and integrity pins, audit-log kinds against the rules, no plain Discord invite in the site's files; the generated files against `src/biomesh/VENDOR.json` and `OWL_COMMIT` (hashes, headers, rewrites; offline) | `node tests/static/run-all.mjs` and `node tools/sync-from-owl.mjs --verify` |
 | cdn | each pinned CDN file still matches its integrity value (network) | `node tests/static/cdn-live.mjs` |
 
 Rules changes are deployed by a maintainer
