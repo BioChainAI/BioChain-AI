@@ -72,6 +72,7 @@
   .card h3{margin-bottom:8px}
   .card p:last-child{margin-bottom:0}
   .card p{font-size:.94rem}
+  #devhub .card{--devhub-accent:var(--cyan);--devhub-on:var(--emerald);--devhub-fg:var(--text);--devhub-muted:var(--muted);--devhub-line:var(--line-2);--devhub-cell:rgba(255,255,255,.03);max-width:760px}
   .icon{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;margin-bottom:14px;border:1px solid var(--line-2);background:rgba(255,255,255,.03)}
 
   /* ---------- hero ---------- */
@@ -258,6 +259,7 @@
       <a href="#mesh">Reference mesh</a>
       <a href="#results">Results</a>
       <a href="#roadmap">Roadmap</a>
+      <a href="#devhub">Dev hub</a>
     </div>
     <a class="btn btn-primary btn-sm" href="login.html">Open the platform →</a>
   </div>
@@ -755,6 +757,20 @@ python3 protocol/engram_shard.py    <span class="ok">#  9/9  sharded storage</sp
   </div>
 </section>
 
+<!-- ================= DEVELOPER HUB ================= -->
+<section id="devhub">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">09 · Developer hub</span>
+      <h2>Build BioChain AI with us</h2>
+      <p class="lead">BioChain AI development is coordinated on Discord. To keep the invite away from bots that harvest links, it is sealed in this page and shown after a short check on the 64-bit SHD-CCP cube. SHD-CCP protocol work has its own hub, on the <a href="https://biochainai.github.io/SHD-CCP/#devhub">SHD-CCP site</a>.</p>
+    </div>
+    <div class="card" data-devhub-gate data-hub="BioChain AI dev hub" data-sealed="198fe550d8ff68db.5354ce84564715e5ab6c42ce0761ff96502b6ac6ebcdcecc586df74bc2">
+      <p class="muted">Turn on JavaScript to take the 64-bit cube check that shows the invite.</p>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer>
@@ -779,6 +795,7 @@ python3 protocol/engram_shard.py    <span class="ok">#  9/9  sharded storage</sp
       </ul></div>
       <div><h4>Source</h4><ul>
         <li><a href="https://github.com/BioChainAI/BioChain-AI">GitHub repository</a></li>
+        <li><a href="#devhub">Developer hub (Discord)</a></li>
         <li><a href="https://github.com/BioChainAI/BioChain-AI/blob/main/protocol/README.md">Protocol README</a></li>
         <li><a href="https://github.com/BioChainAI/BioChain-AI/blob/main/MIGRATION_PLAN.md">Migration plan</a></li>
         <li><a href="https://github.com/BioChainAI/BioChain-AI/blob/main/LICENSE">License</a></li>
@@ -922,5 +939,6 @@ python3 protocol/engram_shard.py    <span class="ok">#  9/9  sharded storage</sp
   resize(); frame(); addEventListener("resize", () => { resize(); if (reduce) frame(); });
 })();
 </script>
+<script type="module" src="src/util/devhub-gate.js"></script>
 </body>
 </html>
