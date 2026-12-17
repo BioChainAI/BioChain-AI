@@ -1,0 +1,57 @@
+{
+ "format": "biochain-version-ledger/1",
+ "name": "BioChain AI · SHD-CCP Interactive Architecture Visualizer",
+ "description": "Version ledger of the BioChain AI · SHD-CCP architecture visualizer. This folder in BioChainAI/BioChain-AI is the root: every version is made here first and recorded here, newest first, with the SHA-256 of each file and the sources it was built from. The copies listed under copies are byte-for-byte copies; each keeps a VENDOR.json naming its version and the same SHA-256s, so any copy traces back to an entry in this ledger by content. To release: change index.html here, stamp the version in its manifest (#shdccp-visualizer-manifest), add an entry, then copy index.html and verify.mjs into each copy and update its VENDOR.json. node verify.mjs checks this ledger; in a copy, node verify.mjs --root <path to this folder> (or --online) checks the copy against it.",
+ "root": {
+  "repository": "BioChainAI/BioChain-AI",
+  "path": "biochain-shd-ccp-visualizer/"
+ },
+ "current": "1.0.0",
+ "copies": [
+  {
+   "repository": "BioChainAI/SHD-CCP",
+   "path": "biochain-shd-ccp-visualizer/",
+   "pin": "biochain-shd-ccp-visualizer/VENDOR.json"
+  }
+ ],
+ "versions": [
+  {
+   "version": "1.0.0",
+   "date": "2026-12-17",
+   "parent": null,
+   "files": {
+    "index.html": "4245b076ac5776e61efca86d8a047313ba51f584769b4c8dfa2666505fb96158",
+    "verify.mjs": "010ed86c00511c2bc656aae0f4aeacaf0548c8913d75b6c3b2a379ea719f2b0b"
+   },
+   "changes": [
+    "First release in the repositories: one root copy here and a pinned copy in SHD-CCP.",
+    "index.html is the supplied page with one addition: the version stamp, a JSON script element (#shdccp-visualizer-manifest) placed after the <title> element. It names the version, the root and the page's status. Nothing else in the page differs from the supplied file."
+   ],
+   "sources": [
+    {
+     "what": "The visualizer page as supplied: two agents share one 64-bit seed (8 octants × 8 codons) and exchange 8-byte delta opcodes; rule engine, codon register, delta telemetry, sech resonance oscilloscope, delta change-log and a five-step explainer tour. Not yet in a repository",
+     "repository": null,
+     "path": "biochain_ai_shd_ccp_visualizer.html (supplied file)",
+     "sha256": "3b97c83b35ec4732ee6bb6e01134387bf639cce4f3c2c47eb4588a25f9d232f0"
+    }
+   ],
+   "runtime": [
+    {
+     "what": "Tailwind CSS Play CDN (styles generated in the page)",
+     "url": "https://cdn.tailwindcss.com",
+     "note": "loaded at run time, unversioned; without it the page loses its layout and colours"
+    },
+    {
+     "what": "three.js r128 (WebGL)",
+     "url": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+     "note": "loaded at run time; the same build as the three@0.128.0 that SHD-CCP vendors. If it cannot load, the page's script does not start"
+    },
+    {
+     "what": "Fonts: Inter, JetBrains Mono",
+     "url": "https://fonts.googleapis.com/css2",
+     "note": "loaded at run time; system fonts are the fallback"
+    }
+   ]
+  }
+ ]
+}
