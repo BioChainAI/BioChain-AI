@@ -842,5 +842,16 @@
             animate();
         };
     </script>
+<!-- sponsor-button:start (tools/sponsor_button.py; edit there, not here) -->
+<style>
+.bcai-sponsor-btn{position:fixed!important;right:16px;bottom:16px;z-index:2147483000;display:inline-flex!important;align-items:center;gap:6px;margin:0;padding:6px 12px;border:1px solid #d0d7de;border-radius:999px;background:#ffffff;color:#24292f!important;font:600 13px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;text-decoration:none!important;box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:.92;transition:opacity .15s,transform .15s}
+.bcai-sponsor-btn:hover,.bcai-sponsor-btn:focus-visible{opacity:1;transform:translateY(-1px);border-color:#bf3989}
+.bcai-sponsor-btn:focus-visible{outline:2px solid #bf3989;outline-offset:2px}
+.bcai-sponsor-btn svg{width:16px;height:16px;flex:none;fill:#bf3989}
+@media (max-width:480px){.bcai-sponsor-btn{padding:8px}.bcai-sponsor-btn span{display:none}}
+@media print{.bcai-sponsor-btn{display:none!important}}
+</style>
+<a class="bcai-sponsor-btn" href="https://github.com/sponsors/BioChainAI" target="_blank" rel="noopener" title="Sponsor BioChain AI on GitHub Sponsors" aria-label="Sponsor BioChain AI on GitHub Sponsors (opens in a new tab)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.25.345 6.73A4.25 4.25 0 0 1 6.355.72L8 2.367 9.645.72a4.25 4.25 0 0 1 6.01 6.01L8 14.25Z"/></svg><span>Sponsor</span></a>
+<!-- sponsor-button:end -->
 </body>
 </html>

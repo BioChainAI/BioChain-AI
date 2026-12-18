@@ -25,6 +25,7 @@ implementation and is never modified.
 | See how BioChain AI and the SHD-CCP protocol link up: two agents share one 64-bit seed and exchange only 8-byte delta opcodes (an interactive illustration) | [`biochain-shd-ccp-visualizer/`](biochain-shd-ccp-visualizer/README.md) — the root copy and its version ledger `VERSION.json`; SHD-CCP holds a pinned copy |
 | Join BioChain AI development on Discord | the **Developer hub** on the landing page ([`index.html#devhub`](https://biochainai.github.io/BioChain-AI/#devhub)): the invite appears after a short check on the 64-bit SHD-CCP cube (`src/util/devhub-gate.js`). The invite is sealed in the page, never written as plain text; to change it, run `node tools/seal-invite.mjs <invite URL>` and paste the printed value into `data-sealed` |
 | Donate, or issue a donor's Founder Link (tiers $10, $50, $100, $500+) | [`founders/`](founders/README.md) — the program, the claim flow and the hash-chained registry |
+| Sponsor BioChain AI, or trace any sponsor from their first event to today | [GitHub Sponsors](https://github.com/sponsors/BioChainAI) (the **Sponsor** button on the repository and on every page of the site) and [`sponsors/`](sponsors/README.md) — the hash-chained sponsor ledger, its daily sync and the [public page that verifies it](https://biochainai.github.io/BioChain-AI/sponsors/) |
 
 ## Architecture (four layers)
 

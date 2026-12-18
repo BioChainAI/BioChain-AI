@@ -6,7 +6,7 @@
   "repository": "BioChainAI/BioChain-AI",
   "path": "biochain-shd-ccp-visualizer/"
  },
- "current": "1.0.0",
+ "current": "1.0.1",
  "copies": [
   {
    "repository": "BioChainAI/SHD-CCP",
@@ -15,6 +15,43 @@
   }
  ],
  "versions": [
+  {
+   "version": "1.0.1",
+   "date": "2026-12-18",
+   "parent": "1.0.0",
+   "files": {
+    "index.html": "7fbd2a94a0249266fec427c1f7346abfa333afc8970b9dc4eeb78d23f54e045c",
+    "verify.mjs": "010ed86c00511c2bc656aae0f4aeacaf0548c8913d75b6c3b2a379ea719f2b0b"
+   },
+   "changes": [
+    "Adds the Sponsor BioChain AI button (a plain link to https://github.com/sponsors/BioChainAI, bottom-right, no external requests), written by tools/sponsor_button.py just before </body>, and stamps the version 1.0.1. Nothing else in the page changed."
+   ],
+   "sources": [
+    {
+     "what": "The visualizer page as supplied: two agents share one 64-bit seed (8 octants × 8 codons) and exchange 8-byte delta opcodes; rule engine, codon register, delta telemetry, sech resonance oscilloscope, delta change-log and a five-step explainer tour. Not yet in a repository",
+     "repository": null,
+     "path": "biochain_ai_shd_ccp_visualizer.html (supplied file)",
+     "sha256": "3b97c83b35ec4732ee6bb6e01134387bf639cce4f3c2c47eb4588a25f9d232f0"
+    }
+   ],
+   "runtime": [
+    {
+     "what": "Tailwind CSS Play CDN (styles generated in the page)",
+     "url": "https://cdn.tailwindcss.com",
+     "note": "loaded at run time, unversioned; without it the page loses its layout and colours"
+    },
+    {
+     "what": "three.js r128 (WebGL)",
+     "url": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+     "note": "loaded at run time; the same build as the three@0.128.0 that SHD-CCP vendors. If it cannot load, the page's script does not start"
+    },
+    {
+     "what": "Fonts: Inter, JetBrains Mono",
+     "url": "https://fonts.googleapis.com/css2",
+     "note": "loaded at run time; system fonts are the fallback"
+    }
+   ]
+  },
   {
    "version": "1.0.0",
    "date": "2026-12-17",

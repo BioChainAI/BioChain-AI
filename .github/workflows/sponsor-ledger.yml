@@ -1,0 +1,104 @@
+# Sponsor Ledger: once a day, reads every GitHub Sponsors event for BioChainAI and opens (or refreshes) a
+# pull request that appends the new ones to sponsors/ledger.json. See sponsors/README.md.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SPONSORS_TOKEN      a classic personal access token of the BioChainAI account with the read:user scope
+#                       (add read:org if BioChainAI is an organization). Only the sponsored account's own token
+#                       can see private sponsors. It is read-only and is passed to Python, never to a shell line.
+#   SPONSOR_LEDGER_KEY  64 hex characters (openssl rand -hex 32). Keys the pseudonyms of private sponsors and the
+#                       event references. Keep it forever: a new key gives every private sponsor a new pseudonym.
+# Until both exist the job only prints a notice.
+#
+# Safety:
+#   - GitHub data is untrusted. protocol/sponsor_ledger.py only keeps fields that pass its schema (a handle that
+#     matches GitHub's handle rules, enums, dates) and rejects anything else.
+#   - Nothing is merged automatically: the workflow pushes its own branch sponsor-ledger/sync and opens a pull
+#     request for a maintainer to merge. It verifies the ledger before pushing.
+#   - Needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
+# Actions are pinned to commits (the tag in the comment), as in biochain-ci.yml.
+name: Sponsor Ledger
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sponsor-ledger
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Append new GitHub Sponsors events
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Secrets present
+        id: ready
+        env:
+          HAVE_TOKEN: ${{ secrets.SPONSORS_TOKEN != '' }}
+          HAVE_KEY: ${{ secrets.SPONSOR_LEDGER_KEY != '' }}
+        run: |
+          if [ "$HAVE_TOKEN" = "true" ] && [ "$HAVE_KEY" = "true" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Sponsor Ledger is not set up yet: add the SPONSORS_TOKEN and SPONSOR_LEDGER_KEY secrets (sponsors/README.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Checkout
+        if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Python
+        if: steps.ready.outputs.ok == 'true'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Sync
+        id: sync
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          SPONSORS_TOKEN: ${{ secrets.SPONSORS_TOKEN }}
+          SPONSOR_LEDGER_KEY: ${{ secrets.SPONSOR_LEDGER_KEY }}
+        run: python3 -B -I protocol/sponsor_ledger.py sync --ledger sponsors/ledger.json --registry founders/registry.json
+      - name: Verify
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          python3 -B -I protocol/sponsor_ledger.py verify --ledger sponsors/ledger.json --registry founders/registry.json
+          python3 -B -I protocol/sponsor_ledger.py
+          python3 -B -I protocol/sponsor_ledger.py report --ledger sponsors/ledger.json --registry founders/registry.json --markdown > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or refresh the pull request
+        if: steps.ready.outputs.ok == 'true' && steps.sync.outputs.new != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          BASE: ${{ github.event.repository.default_branch }}
+          NEW: ${{ steps.sync.outputs.new }}
+          TOTAL: ${{ steps.sync.outputs.total }}
+        run: |
+          branch="sponsor-ledger/sync"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add sponsors/ledger.json
+          git commit -m "Sponsor Ledger: $NEW new event(s), $TOTAL in all"
+          # This branch belongs to the workflow: each run rebuilds it from main.
+          git push --force origin "$branch"
+          title="Sponsor Ledger: $NEW new event(s), $TOTAL in all"
+          { printf 'Appends %s new GitHub Sponsors event(s) to `sponsors/ledger.json` (%s in all). The ledger verified in the workflow.\n\nMerge to record them.\n\n' "$NEW" "$TOTAL"; cat "$RUNNER_TEMP/report.md"; } > "$RUNNER_TEMP/body.md"
+          open=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:$branch" --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/$REPO/pulls/$open" -f title="$title" -F body=@"$RUNNER_TEMP/body.md" >/dev/null
+            echo "refreshed pull request #$open"
+          else
+            gh api "repos/$REPO/pulls" -f title="$title" -f head="$branch" -f base="$BASE" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url
+          fi
