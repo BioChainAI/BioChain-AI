@@ -24,9 +24,10 @@ python3 biochain_mesh.py     # the 3-tier economy end to end  → 11/11 checks (
 python3 pump_clock.py        # pump timing + chiral layer     → 13/13 checks
 python3 engram_shard.py      # sharded engram storage         →  9/9 checks
 python3 founder_links.py     # donor Founder Link registry    → 21/21 checks
+python3 sponsor_ledger.py    # sponsor event ledger + sync    → 26/26 checks
 ```
 
-From the repository root, `python3 -B -I tests/protocol/run_selftests.py` runs all six
+From the repository root, `python3 -B -I tests/protocol/run_selftests.py` runs all seven
 and `tests/protocol/test_contract_vectors.py`, which checks this stack against the RFC 07
 contract vectors (BioChainAI/SHD-CCP-core, vendored in `tests/vendor/`); CI runs it.
 

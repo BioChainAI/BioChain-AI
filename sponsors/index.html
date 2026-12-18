@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sponsors and Founder Links · BioChain AI</title>
+<meta name="description" content="Every BioChain AI sponsor and Founder Link, in two public hash chains this page checks in your browser.">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--ok:#3fb950;--bad:#f85149;--pink:#db61a2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 96px}
+h1{font-size:28px;margin:0 0 8px}
+h2{font-size:19px;margin:36px 0 10px}
+p{margin:8px 0;color:var(--muted)}
+a{color:#58a6ff}
+.cta{display:inline-flex;align-items:center;gap:8px;margin:14px 0 4px;padding:9px 16px;border-radius:8px;background:var(--pink);color:#fff;font-weight:600;text-decoration:none}
+.cta:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card b{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.card span{font-size:17px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600;background:var(--panel)}
+tr:last-child td{border-bottom:0}
+.empty{padding:14px 16px;color:var(--muted)}
+.note{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sponsors and Founder Links</h1>
+  <p>Every sponsorship of BioChain AI and every Founder Link is kept in a public, append-only hash chain in
+    <a href="https://github.com/BioChainAI/BioChain-AI/tree/main/sponsors">the repository</a>. This page downloads both
+    chains and checks every link and root in your browser, so you can trace each sponsor from their first event to today.</p>
+  <a class="cta" href="https://github.com/sponsors/BioChainAI" target="_blank" rel="noopener">&#9829; Sponsor BioChain AI</a>
+  <p class="note">A Founder Link is a thank-you record, not a coin, token, share or investment.
+    <a href="https://github.com/BioChainAI/BioChain-AI/blob/main/founders/README.md">How Founder Links work</a> ·
+    <a href="https://github.com/BioChainAI/BioChain-AI/blob/main/sponsors/README.md">How the sponsor ledger works</a></p>
+
+  <div class="status" aria-live="polite">
+    <div class="card"><b>Sponsor ledger</b><span id="ledger-status">Checking…</span><div class="mono" id="ledger-root"></div></div>
+    <div class="card"><b>Founder Link registry</b><span id="registry-status">Checking…</span><div class="mono" id="registry-root"></div></div>
+  </div>
+
+  <h2>Sponsors</h2>
+  <p>One row per sponsor. Private sponsors appear only as a pseudonym, which stays the same across their events.</p>
+  <div class="table-wrap" id="sponsors"></div>
+
+  <h2>Founder Links</h2>
+  <div class="table-wrap" id="founders"></div>
+
+  <h2>Every sponsor event</h2>
+  <div class="table-wrap" id="events"></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var ZERO = "0".repeat(64);
+  var enc = new TextEncoder();
+  function canon(v) {
+    if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+    if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}";
+    return JSON.stringify(v);
+  }
+  function hex(buf) { return Array.from(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
+  function unhex(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+  function sha(prefix, bytes) { var a = new Uint8Array(1 + bytes.length); a[0] = prefix; a.set(bytes, 1); return crypto.subtle.digest("SHA-256", a); }
+  async function leaf(e) { return hex(await sha(0, enc.encode(canon(e)))); }
+  async function merkle(leaves) {
+    if (!leaves.length) return ZERO;
+    var level = leaves.map(unhex);
+    while (level.length > 1) {
+      var next = [];
+      for (var i = 0; i + 1 < level.length; i += 2) {
+        var both = new Uint8Array(64); both.set(level[i]); both.set(level[i + 1], 32);
+        next.push(new Uint8Array(await sha(1, both)));
+      }
+      if (level.length % 2) next.push(level[level.length - 1]);
+      level = next;
+    }
+    return hex(level[0]);
+  }
+  async function verifyChain(items) {
+    var prev = ZERO, leaves = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].prev !== prev) return { ok: false, why: "link " + (i + 1) + " does not follow the one before it" };
+      prev = await leaf(items[i]); leaves.push(prev);
+    }
+    return { ok: true, root: await merkle(leaves) };
+  }
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+  function table(host, head, rows, empty) {
+    host.textContent = "";
+    if (!rows.length) { host.appendChild(el("div", empty, "empty")); return; }
+    var t = el("table"), tr = el("tr");
+    head.forEach(function (h) { var th = el("th", h); th.scope = "col"; tr.appendChild(th); });
+    t.appendChild(el("thead")).appendChild(tr);
+    var body = t.appendChild(el("tbody"));
+    rows.forEach(function (r) { var row = el("tr"); r.forEach(function (c) { row.appendChild(el("td", c)); }); body.appendChild(row); });
+    host.appendChild(t);
+  }
+  function who(s) {
+    if (!s) return "–";
+    if (s.kind === "github") return "@" + s.handle + (s.account === "org" ? " (org)" : "");
+    if (s.kind === "pseudonym") return "private " + s.id.slice(0, 8);
+    return "private (commitment " + String(s.sha256).slice(0, 8) + ")";
+  }
+  async function load(url) { var r = await fetch(url, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
+  async function show(id, data, items, label) {
+    var status = document.getElementById(id + "-status"), root = document.getElementById(id + "-root");
+    var v = await verifyChain(items);
+    if (v.ok && v.root !== data.root) v = { ok: false, why: "the root does not match its " + label };
+    status.textContent = v.ok ? "Verified: " + items.length + " " + label : "Does not verify: " + v.why;
+    status.className = v.ok ? "ok" : "bad";
+    root.textContent = "root " + data.root.slice(0, 32) + "…";
+  }
+  (async function () {
+    var reg = { entries: [], root: ZERO }, led = { events: [], root: ZERO };
+    try { reg = await load("../founders/registry.json"); await show("registry", reg, reg.entries, "link(s)"); }
+    catch (e) { document.getElementById("registry-status").textContent = "Could not load: " + e.message; }
+    try { led = await load("ledger.json"); await show("ledger", led, led.events, "event(s)"); }
+    catch (e) { document.getElementById("ledger-status").textContent = "Could not load: " + e.message; }
+
+    var founders = {};
+    reg.entries.forEach(function (e) { if (e.holder.kind === "github") founders[e.holder.handle.toLowerCase()] = e.serial; });
+    var people = {}, order = [];
+    led.events.forEach(function (e) {
+      var k = e.sponsor.kind === "github" ? "gh:" + e.sponsor.handle.toLowerCase() : "p:" + e.sponsor.id;
+      var p = people[k];
+      if (!p) { p = people[k] = { sponsor: e.sponsor, first: e.date, events: [] }; order.push(k); }
+      p.events.push("#" + e.seq); p.last = e.date;
+      if (e.action === "NEW" || e.action === "TIER_CHANGE") { p.level = e.level || p.level; p.cadence = e.cadence || p.cadence; p.status = p.cadence === "one-time" ? "one-time" : "active"; }
+      else if (e.action === "CANCELLED") p.status = "ended";
+      else if (e.action === "REFUND") p.status = "refunded";
+    });
+    table(document.getElementById("sponsors"), ["Sponsor", "Since", "Level", "Cadence", "Status", "Founder Link", "Events"],
+      order.map(function (k) {
+        var p = people[k], f = p.sponsor.kind === "github" ? founders[p.sponsor.handle.toLowerCase()] : null;
+        return [who(p.sponsor), p.first, p.level || "–", p.cadence || "–", p.status || "–", f ? "#" + f : "–", p.events.join(", ")];
+      }), "No sponsor events recorded yet. Be the first.");
+    table(document.getElementById("founders"), ["Serial", "Tier", "Issued", "Holder", "Name", "Tile"],
+      reg.entries.map(function (e) { return ["#" + e.serial, e.tier, e.issued, who(e.holder), e.display_name || "–", e.tile]; }),
+      "No Founder Links issued yet.");
+    table(document.getElementById("events"), ["#", "Date", "Action", "Sponsor", "Level", "Cadence", "Via", "Tile"],
+      led.events.slice().reverse().map(function (e) {
+        var lvl = e.action === "TIER_CHANGE" && e.prev_level ? e.prev_level + " → " + e.level : (e.level || "–");
+        return ["#" + e.seq, e.date, e.action.replace("_", " ").toLowerCase(), who(e.sponsor), lvl, e.cadence || "–", e.via, e.tile];
+      }), "No sponsor events recorded yet.");
+  })();
+})();
+</script>
+<!-- sponsor-button:start (tools/sponsor_button.py; edit there, not here) -->
+<style>
+.bcai-sponsor-btn{position:fixed!important;right:16px;bottom:16px;z-index:2147483000;display:inline-flex!important;align-items:center;gap:6px;margin:0;padding:6px 12px;border:1px solid #d0d7de;border-radius:999px;background:#ffffff;color:#24292f!important;font:600 13px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;text-decoration:none!important;box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:.92;transition:opacity .15s,transform .15s}
+.bcai-sponsor-btn:hover,.bcai-sponsor-btn:focus-visible{opacity:1;transform:translateY(-1px);border-color:#bf3989}
+.bcai-sponsor-btn:focus-visible{outline:2px solid #bf3989;outline-offset:2px}
+.bcai-sponsor-btn svg{width:16px;height:16px;flex:none;fill:#bf3989}
+@media (max-width:480px){.bcai-sponsor-btn{padding:8px}.bcai-sponsor-btn span{display:none}}
+@media print{.bcai-sponsor-btn{display:none!important}}
+</style>
+<a class="bcai-sponsor-btn" href="https://github.com/sponsors/BioChainAI" target="_blank" rel="noopener" title="Sponsor BioChain AI on GitHub Sponsors" aria-label="Sponsor BioChain AI on GitHub Sponsors (opens in a new tab)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.25.345 6.73A4.25 4.25 0 0 1 6.355.72L8 2.367 9.645.72a4.25 4.25 0 0 1 6.01 6.01L8 14.25Z"/></svg><span>Sponsor</span></a>
+<!-- sponsor-button:end -->
+</body>
+</html>

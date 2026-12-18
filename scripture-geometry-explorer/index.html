@@ -138,12 +138,12 @@ body.text .only3d{display:none}
   <div class="set" id="setbox"></div>
   <p style="font-size:14px;color:var(--muted)">Agents calibrate the same way: <code>SHDCCP_EXPLORER.calibrate({mind:"agent",channels:["structure"]})</code>. The last station shows where your channels and an agent's overlap.</p>
   <button id="calok">Done</button> <button id="reintro">Show the introduction</button>
-  <p style="font-size:13px;color:var(--muted);margin-top:14px">Version 0.3.0. The root copy is in <a href="https://github.com/BioChainAI/BioChain-AI/tree/main/scripture-geometry-explorer">BioChainAI/BioChain-AI</a>; its <code>VERSION.json</code> records every version and the sources each one was built from. Copies in SHD-CCP and Ebayednoob are pinned to it by SHA-256.</p>
+  <p style="font-size:13px;color:var(--muted);margin-top:14px">Version 0.3.1. The root copy is in <a href="https://github.com/BioChainAI/BioChain-AI/tree/main/scripture-geometry-explorer">BioChainAI/BioChain-AI</a>; its <code>VERSION.json</code> records every version and the sources each one was built from. Copies in SHD-CCP and Ebayednoob are pinned to it by SHA-256.</p>
  </div>
 </div>
 
 <script type="application/json" id="shdccp-explorer-manifest">
-{"name":"Scripture geometry explorer","version":"0.3.0","root":{"repository":"BioChainAI/BioChain-AI","path":"scripture-geometry-explorer/","ledger":"scripture-geometry-explorer/VERSION.json"},"copies":["BioChainAI/SHD-CCP:scripture-geometry-explorer/","BioChainAI/Ebayednoob:Pages/Abrahamic Cube/scripture/explorer/"],"status":"introduction built on draft proposals; not a standard",
+{"name":"Scripture geometry explorer","version":"0.3.1","root":{"repository":"BioChainAI/BioChain-AI","path":"scripture-geometry-explorer/","ledger":"scripture-geometry-explorer/VERSION.json"},"copies":["BioChainAI/SHD-CCP:scripture-geometry-explorer/","BioChainAI/Ebayednoob:Pages/Abrahamic Cube/scripture/explorer/"],"status":"introduction built on draft proposals; not a standard",
  "channels":{"sight":"3D shape, position, colour with redundant shape coding","words":"plain-language description, mirrored to an aria-live region","structure":"SHD-CCP record (JSON) and 64-bit tile hex where one exists","sound":"optional pitch sequence for word paths"},
  "anchors":{"letter":"alphabet:index","word":"normalized letter string","verse":"BIBLE-VERSE-1 verse key, tile & 0xFFFFFFFFFFFF","book":"Abrahamic Cube node id with w5, w7 and certificate gamma","mode":"five-modes Form range"},
  "stations":["letters","words","verses","books","modes","match"],
@@ -505,7 +505,7 @@ $('#sbtns').innerHTML=ST.map((s,i)=>`<button data-go="${i}" aria-label="Station 
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(+b.dataset.go);if(S.mode==='text')document.getElementById('sec-'+ST[cur].id).scrollIntoView()});
 
 /* ---------- agent API ---------- */
-window.SHDCCP_EXPLORER={version:'0.3.0',root:'BioChainAI/BioChain-AI/scripture-geometry-explorer/',
+window.SHDCCP_EXPLORER={version:'0.3.1',root:'BioChainAI/BioChain-AI/scripture-geometry-explorer/',
  describe:()=>describe(),stations:()=>ST.map(s=>({id:s.id,title:s.title})),
  focus:id=>{const i=ST.findIndex(s=>s.id===id||s.title===id);if(i<0)throw Error('unknown station');go(i);return describe()},
  verseTile:(b,c,v,o={})=>{const q={book:b,ch:c,v,wit:o.witness??0,scheme:o.scheme??0,lang:o.lang??0,disputed:o.disputed??0};const T=tileOf(q);return{tile:T.hex,key48:T.key,X:T.X,residues:T.res}},
@@ -524,5 +524,16 @@ fontsReady.then(()=>{if(has3d)init3d();if(!has3d)S.mode='text';applyMode();go(cu
  if(fresh){$('#intro').hidden=false;$('#intro button').focus()}});
 }
 </script>
+<!-- sponsor-button:start (tools/sponsor_button.py; edit there, not here) -->
+<style>
+.bcai-sponsor-btn{position:fixed!important;right:16px;bottom:16px;z-index:2147483000;display:inline-flex!important;align-items:center;gap:6px;margin:0;padding:6px 12px;border:1px solid #d0d7de;border-radius:999px;background:#ffffff;color:#24292f!important;font:600 13px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;text-decoration:none!important;box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:.92;transition:opacity .15s,transform .15s}
+.bcai-sponsor-btn:hover,.bcai-sponsor-btn:focus-visible{opacity:1;transform:translateY(-1px);border-color:#bf3989}
+.bcai-sponsor-btn:focus-visible{outline:2px solid #bf3989;outline-offset:2px}
+.bcai-sponsor-btn svg{width:16px;height:16px;flex:none;fill:#bf3989}
+@media (max-width:480px){.bcai-sponsor-btn{padding:8px}.bcai-sponsor-btn span{display:none}}
+@media print{.bcai-sponsor-btn{display:none!important}}
+</style>
+<a class="bcai-sponsor-btn" href="https://github.com/sponsors/BioChainAI" target="_blank" rel="noopener" title="Sponsor BioChain AI on GitHub Sponsors" aria-label="Sponsor BioChain AI on GitHub Sponsors (opens in a new tab)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.25.345 6.73A4.25 4.25 0 0 1 6.355.72L8 2.367 9.645.72a4.25 4.25 0 0 1 6.01 6.01L8 14.25Z"/></svg><span>Sponsor</span></a>
+<!-- sponsor-button:end -->
 </body>
 </html>

@@ -5,6 +5,9 @@ Each donation at a tier earns one numbered link in an append-only, hash-chained 
 (`registry.json`). The registry's root is planned to go into the Biochain genesis block, so every
 founder is recorded at the start of the chain.
 
+Every sponsorship, one-time or monthly, is also recorded in the [sponsor ledger](../sponsors/README.md), which links each
+sponsor to their Founder Link and lists sponsors who qualify for one but have not claimed it.
+
 ## Tiers
 
 | Donation | Link | What the supporter receives |
