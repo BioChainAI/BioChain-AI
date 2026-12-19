@@ -112,8 +112,13 @@ genesis key ceremony and are not done yet. Each entry also carries a 64-bit SHDC
       is only needed if the app ever reads accounts you don't manage.
 - [ ] Get each account's Instagram user id and a long-lived access token. Long-lived tokens expire
       after about 60 days, so set a reminder to refresh them.
-- [ ] Add repository secrets: `ANTHROPIC_API_KEY`, `IG_USER_ID_EBAYEDNOOB_AI`,
-      `IG_TOKEN_EBAYEDNOOB_AI`, `IG_USER_ID_ALI_NOVRUZOV`, `IG_TOKEN_ALI_NOVRUZOV`.
+- [x] Repository secrets `IG_USER_ID_EBAYEDNOOB_AI` and `IG_TOKEN_EBAYEDNOOB_AI`. The workflows read
+      repository secrets; copies kept as environment secrets are only used by a job that names
+      that environment, so they are not needed here.
+- [ ] Repository secret `ANTHROPIC_API_KEY`. Until it is set, the nightly run sends every post to
+      the human queue instead of counting bags.
+- [ ] Repository secrets `IG_USER_ID_ALI_NOVRUZOV` and `IG_TOKEN_ALI_NOVRUZOV`. Until they are set,
+      the runs skip @_ali.novruzov with a warning.
 - [ ] Create the label `cleanup-request`.
 - [ ] Settings › Actions › General: turn on **Allow GitHub Actions to create and approve pull requests**.
 - [ ] Protect `main` so ledger changes need a reviewed pull request.

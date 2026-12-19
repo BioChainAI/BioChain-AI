@@ -50,7 +50,11 @@ jobs:
           IG_TOKEN_EBAYEDNOOB_AI: ${{ secrets.IG_TOKEN_EBAYEDNOOB_AI }}
           IG_USER_ID_ALI_NOVRUZOV: ${{ secrets.IG_USER_ID_ALI_NOVRUZOV }}
           IG_TOKEN_ALI_NOVRUZOV: ${{ secrets.IG_TOKEN_ALI_NOVRUZOV }}
-        run: python3 -B -I tools/cleanup_ingest.py run
+        # Without ANTHROPIC_API_KEY every post goes to the human queue instead of the bag counter.
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then classifier=claude; else classifier=human; fi
+          echo "bag counter: $classifier"
+          python3 -B -I tools/cleanup_ingest.py run --classifier "$classifier"
       - name: Verify the ledger
         run: |
           python3 -B -I protocol/cleanup_links.py verify --ledger cleanup/ledger.json
