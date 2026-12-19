@@ -1,7 +1,7 @@
 # Cleanup Links
 
 **One bag of trash = one Cleanup Link.** Pick up litter, bag it, photograph the bags, post the photo
-publicly on Instagram and tag **@ebayednoob_ai** (or the Mycelic Labs account) in the photo. Every
+publicly on Instagram and tag **@ebayednoob_ai** or **@_ali.novruzov** (Mycelic Labs) in the photo. Every
 night the bag counter reads the posts that tag us, counts the filled bags, and proposes the new
 Links for the ledger. Links are the gas a holder spends to run seed-growth simulations on BioChain.
 
@@ -13,6 +13,8 @@ Links for the ledger. Links are the gas a holder spends to run seed-growth simul
 | [`../protocol/cleanup_links.py`](../protocol/cleanup_links.py) | The ledger format (CLEANUP-LINK-1, draft), its rules, verifier and self-test |
 | [`../tools/cleanup_ingest.py`](../tools/cleanup_ingest.py) | The nightly ingest, and the `queue` / `approve` / `reject` commands |
 | [`../.github/workflows/cleanup-nightly.yml`](../.github/workflows/cleanup-nightly.yml) | Runs the ingest at 07:00 UTC and opens a pull request |
+| [`../src/biomesh/cleanup-links.js`](../src/biomesh/cleanup-links.js) | Builds signed bind and spend requests in the browser |
+| [`../.github/workflows/cleanup-requests.yml`](../.github/workflows/cleanup-requests.yml) | Verifies a request from the issue form and opens a pull request |
 
 ## How a night works
 
@@ -34,8 +36,42 @@ python3 tools/cleanup_ingest.py reject  --post 8be02d --reason "shopping bags, n
 python3 protocol/cleanup_links.py balances --ledger cleanup/ledger.json
 ```
 
-Spending Links as simulation gas: `python3 protocol/cleanup_links.py spend --ledger cleanup/ledger.json
---handle someone --links 3 --purpose seed-sim-0001`.
+## Using Links on a biochain, safely
+
+Only the reviewed nightly run creates Links, and only from counted bags, so the supply always
+equals verified cleanup. Using them takes two steps, and both are signed by the holder's own
+BioChain AI signing key (the same ECDSA P-256 attestation/1 blocks that certify biochains):
+
+1. **Bind.** In the console the holder builds a bind request (`makeBindRequest` in
+   [`src/biomesh/cleanup-links.js`](../src/biomesh/cleanup-links.js)). It signs
+   `CLEANUP-BIND/1|chain|username|identityId|keyId` and shows a code like `BIOCHAIN-1A2B3C4D5E`.
+   The holder comments that code on one of our recent Instagram posts from the account they are
+   binding, then pastes the request into the **Cleanup Links request** issue form. The workflow
+   finds the comment through the Instagram API, which proves they control the username.
+2. **Spend.** The holder builds a spend request (`makeSpendRequest`) for N Links and one biochain
+   id. It signs `CLEANUP-SPEND/1|chain|username|N|biochainId|nonce`, where the nonce is their next
+   spend number (`holderState` reads it from the ledger). They paste it into the same issue form.
+
+[`cleanup-requests.yml`](../.github/workflows/cleanup-requests.yml) verifies the request and opens
+a pull request; it is applied when a maintainer merges. What this stops:
+
+| Attack | What refuses it |
+| --- | --- |
+| Spending someone else's Links | The spend must be signed by the key bound to that username |
+| Binding someone else's username | The bind code must be commented by that Instagram account |
+| Replaying a spend | Each spend must carry the holder's next nonce, so a copy is refused |
+| Moving a spend to another biochain or amount | Biochain id and amount are inside the signed content |
+| Spending more than you have | The verifier checks the balance at every entry |
+| Editing history | The SHA3 hash chain and Merkle root |
+| Leaking the Firebase uid | Requests drop `ownerUid`; the ledger keeps only the public key and signature |
+
+Anyone can re-check every signature offline: `protocol/cleanup_links.py` verifies P-256 in pure
+Python, and its self-test checks the browser's golden signature (35 checks). A lost or revoked key
+is replaced by binding again with a new key and a new comment.
+
+**Still to do before users can click through it:** a "Cleanup Links" panel in the Operations
+Console that calls `makeBindRequest` / `makeSpendRequest` with `signWithKey`, and a check in
+`growBiochain` that a simulation's gas spend exists in the merged ledger before it runs.
 
 ## Rules the ledger enforces
 
@@ -45,7 +81,8 @@ Spending Links as simulation gas: `python3 protocol/cleanup_links.py spend --led
 - **One post, one mint.** The same post (by media id) or the same image bytes can never mint twice,
   even when a post tags both accounts. A photo within 6 bits of an earlier one is held for a human.
 - **The post must tag one of our accounts,** and our own accounts can never mint Links.
-- **No one spends more than they hold.**
+- **Only the holder spends.** A spend needs a valid signature by the holder's bound key, the
+  holder's next nonce, and no more Links than they hold.
 - **Append-only.** Each entry stores the SHA3-256 of the one before it, and the root is a Merkle
   root over all of them. Raising an old count, deleting a spend or reordering breaks the chain.
 - **Hashes only.** No photo, URL, caption or media id is stored in the ledger. The holder is the
@@ -62,18 +99,22 @@ genesis key ceremony and are not done yet. Each entry also carries a 64-bit SHDC
 
 ## One-time setup
 
-- [ ] Make @ebayednoob_ai (and the Mycelic Labs account) an Instagram **professional** account
-      (Business or Creator) and connect each to a Facebook Page.
-- [ ] In the [Meta developer dashboard](https://developers.facebook.com/), create an app with
-      Facebook Login for Business and request **instagram_basic**, **instagram_manage_comments** and
-      **pages_read_engagement**, the permissions the
+- [x] @ebayednoob_ai is a Creator account connected to a Facebook Page.
+- [ ] @_ali.novruzov (Mycelic Labs) is in `accounts.json` and the ledger. It also has to be a
+      professional (Business or Creator) account connected to a Facebook Page. Until its secrets
+      are set, the runs skip it with a warning.
+- [ ] In the Meta app, add the use case **Manage messaging and content on Instagram** and choose
+      **API setup with Facebook Login** (the code calls `graph.facebook.com`). Add the permissions
+      **instagram_basic**, **instagram_manage_comments** and **pages_read_engagement**, which the
       [tags endpoint](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/tags)
-      lists. Accounts you manage yourself can usually work in development mode before app review.
+      lists; comments are read for bind proofs. Add both Instagram accounts as app roles (testers).
+      Accounts you own or manage can work in development mode with Standard Access, so app review
+      is only needed if the app ever reads accounts you don't manage.
 - [ ] Get each account's Instagram user id and a long-lived access token. Long-lived tokens expire
       after about 60 days, so set a reminder to refresh them.
 - [ ] Add repository secrets: `ANTHROPIC_API_KEY`, `IG_USER_ID_EBAYEDNOOB_AI`,
-      `IG_TOKEN_EBAYEDNOOB_AI`. For the Mycelic Labs account, add its entry to `accounts.json`, its
-      two secrets to the workflow's `env`, and its username to `accounts` in `ledger.json`.
+      `IG_TOKEN_EBAYEDNOOB_AI`, `IG_USER_ID_ALI_NOVRUZOV`, `IG_TOKEN_ALI_NOVRUZOV`.
+- [ ] Create the label `cleanup-request`.
 - [ ] Settings › Actions › General: turn on **Allow GitHub Actions to create and approve pull requests**.
 - [ ] Protect `main` so ledger changes need a reviewed pull request.
 - [ ] Publish the program rules (below) where people will see them before they post.

@@ -48,6 +48,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           IG_USER_ID_EBAYEDNOOB_AI: ${{ secrets.IG_USER_ID_EBAYEDNOOB_AI }}
           IG_TOKEN_EBAYEDNOOB_AI: ${{ secrets.IG_TOKEN_EBAYEDNOOB_AI }}
+          IG_USER_ID_ALI_NOVRUZOV: ${{ secrets.IG_USER_ID_ALI_NOVRUZOV }}
+          IG_TOKEN_ALI_NOVRUZOV: ${{ secrets.IG_TOKEN_ALI_NOVRUZOV }}
         run: python3 -B -I tools/cleanup_ingest.py run
       - name: Verify the ledger
         run: |

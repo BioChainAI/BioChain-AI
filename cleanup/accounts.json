@@ -7,6 +7,11 @@
       "username": "ebayednoob_ai",
       "ig_user_id_env": "IG_USER_ID_EBAYEDNOOB_AI",
       "token_env": "IG_TOKEN_EBAYEDNOOB_AI"
+    },
+    {
+      "username": "_ali.novruzov",
+      "ig_user_id_env": "IG_USER_ID_ALI_NOVRUZOV",
+      "token_env": "IG_TOKEN_ALI_NOVRUZOV"
     }
   ]
 }

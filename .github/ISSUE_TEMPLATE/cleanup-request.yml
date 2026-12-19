@@ -1,0 +1,32 @@
+name: Cleanup Links request
+description: Bind your Instagram username to your BioChain AI identity, or spend Cleanup Links as gas for a biochain.
+title: "Cleanup Links request"
+labels: ["cleanup-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Make the request in the BioChain AI console with your own signing key, then paste it below.
+        It is signed, so nobody can change it or spend your Links for you. Never paste a private key.
+
+        **Binding your username?** The console also shows a code like `BIOCHAIN-1A2B3C4D5E`. Comment
+        that code on one of @ebayednoob_ai's recent posts from the Instagram account you are binding,
+        then open this issue. That comment is how we know the account is yours.
+  - type: textarea
+    id: request
+    attributes:
+      label: Signed request
+      description: The JSON the console gave you, exactly as it is.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Terms
+      options:
+        - label: >-
+            I understand Cleanup Links are a utility credit for BioChain AI simulations. They are not money,
+            shares or an investment, a spend cannot be undone, and my Instagram username is listed on the
+            public ledger.
+          required: true

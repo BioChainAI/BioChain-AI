@@ -118,6 +118,57 @@ def main():
                    log=lambda *_: None)
     check("a counter error queues the post instead of stopping the run",
           s["queued"] == 1 and q2["items"][0]["reason"].startswith("RuntimeError"))
+    # signed bind and spend requests, as the console makes them, through the issue form
+    import base64, hashlib, json
+
+    def b64(v):
+        return base64.urlsafe_b64encode(v.to_bytes(32, "big")).rstrip(b"=").decode("ascii")
+    d = 0xC0FFEE
+    qx, qy = cl._mul(d, cl._G)
+    jwk = {"kty": "EC", "crv": "P-256", "x": b64(qx), "y": b64(qy)}
+    key_id = cl.key_id_of(jwk["x"], jwk["y"])
+    nonce_k = [12345]
+
+    def attest(content):
+        blk = {"format": "attestation/1", "keyId": key_id, "keyVector": "B9B7338D436EDDA2", "epochToken": "EPOCH.1",
+               "contentHash": hashlib.sha256(content.encode()).hexdigest()}
+        msg = cl.attest_payload(key_id, {"key_vector": blk["keyVector"], "epoch_token": blk["epochToken"],
+                                         "content_hash": blk["contentHash"]}).encode()
+        e, k = int.from_bytes(hashlib.sha256(msg).digest(), "big"), nonce_k[0]
+        nonce_k[0] += 1
+        r = cl._mul(k, cl._G)[0] % cl._N
+        blk["sig"] = "%064x%064x" % (r, pow(k, -1, cl._N) * (e + r * d) % cl._N)
+        return blk
+
+    ident = "0x1D2C3B4A59687F0E"
+    bind_req = {"spec": "CLEANUP-LINK-1/request", "kind": "bind", "holder": "green.hands", "identity_id": ident,
+                "jwk": jwk, "attestation": attest(cl.bind_content("green.hands", ident, key_id))}
+    spend_req = {"spec": "CLEANUP-LINK-1/request", "kind": "spend", "holder": "green.hands", "links": 2,
+                 "biochain": "BC-seed-0001", "nonce": 1,
+                 "attestation": attest(cl.spend_content("green.hands", 2, "BC-seed-0001", 1))}
+    body = "### Signed request\n\n```json\n%s\n```\n\n### Terms\n\n- [X] ok\n" % json.dumps(bind_req)
+    check("the issue form's JSON block parses back to the request", ci.request_from_issue_body(body) == bind_req)
+
+    class CommentSource:
+        def __init__(self, comments):
+            self.comments = comments
+
+        def bind_comment(self, config, holder, code):
+            return next((cid for cid, user, text in self.comments if user == holder and code in text.upper()), None)
+
+    code = cl.bind_code("green.hands", ident, key_id)
+    try:
+        ci.apply_signed_request(ledger, bind_req, config, CommentSource([("c1", "someone.else", code)]), "2026-12-21")
+        check("a bind without a comment from that username is refused", False)
+    except ValueError:
+        check("a bind without a comment from that username is refused", True)
+    e = ci.apply_signed_request(ledger, bind_req, config, CommentSource([("c2", "green.hands", "my code " + code.lower())]),
+                                "2026-12-21")
+    s2 = ci.apply_signed_request(ledger, spend_req, config, CommentSource([]), "2026-12-21")
+    check("with the comment the bind lands, then the signed spend burns 2 of 3 Links",
+          e["kind"] == "bind" and s2["kind"] == "spend"
+          and cl.balances(ledger)["green.hands"] == {"minted": 3, "spent": 2, "balance": 1})
+
     if Image is not None:
         check("dHash is 16 hex digits and identical for identical photos",
               ci.dhash64(a) == ci.dhash64(photo(1)) and len(ci.dhash64(a)) == 16)

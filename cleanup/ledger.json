@@ -2,6 +2,7 @@
   "spec": "CLEANUP-LINK-1",
   "chain": "biochain-validation-1",
   "accounts": [
+    "_ali.novruzov",
     "ebayednoob_ai"
   ],
   "entries": [],

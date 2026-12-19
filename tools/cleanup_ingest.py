@@ -8,6 +8,7 @@ Nightly Cleanup Link ingest: Instagram posts that tag our accounts → bag count
     python3 tools/cleanup_ingest.py queue                          # what waits for a human
     python3 tools/cleanup_ingest.py approve  --post REF --bags N   # a maintainer counted them
     python3 tools/cleanup_ingest.py reject   --post REF --reason "not trash bags"
+    python3 tools/cleanup_ingest.py request-from-event   # GitHub Actions: a signed bind/spend issue
 
 `run` does, for every account in cleanup/accounts.json:
 
@@ -21,6 +22,11 @@ Nightly Cleanup Link ingest: Instagram posts that tag our accounts → bag count
  4. A confident count of 1–10 bags mints that many Links, review "model". Anything else — an
     unsure count, a video, a near-duplicate photo, a refusal, an API error — goes to
     cleanup/queue.json with status "needs-human", and `approve` or `reject` settles it later.
+
+`request-from-event` applies a signed request from the "Cleanup Links request" issue form. A
+spend is checked against the holder's bound key, nonce and balance. A bind is also checked
+against Instagram: the username must have commented the request's bind code on one of our
+recent posts, which is the proof they control it.
 
 Nothing here is final on its own: the nightly workflow commits the ledger and queue to a branch
 and opens a pull request, and Links count once a maintainer merges it.
@@ -86,17 +92,51 @@ def download(url):
     return data
 
 
+def find_bind_comment(ig_user_id, token, version, holder, code, posts=25):
+    """The id of a comment by `holder` containing `code` on one of the account's recent posts."""
+    q = urllib.parse.urlencode({"fields": "id,timestamp", "limit": posts, "access_token": token})
+    media = _get_json("https://graph.facebook.com/%s/%s/media?%s" % (version, urllib.parse.quote(ig_user_id), q))
+    for m in media.get("data", []):
+        cq = urllib.parse.urlencode({"fields": "id,text,username", "limit": 100, "access_token": token})
+        url = "https://graph.facebook.com/%s/%s/comments?%s" % (version, m["id"], cq)
+        for c in _get_json(url).get("data", []):
+            if str(c.get("username", "")).lower() == holder and code in str(c.get("text", "")).upper():
+                return c["id"]
+    return None
+
+
 class GraphSource:
     """Live posts from the Instagram Graph API."""
 
     def __init__(self, version):
         self.version = version
 
-    def posts(self, account, since):
+    @staticmethod
+    def credentials(account):
+        """(ig user id, token), or None with a warning when the account's secrets are not set yet."""
         ig_id, token = os.environ.get(account["ig_user_id_env"]), os.environ.get(account["token_env"])
         if not ig_id or not token:
-            raise ValueError("set %s and %s for @%s" % (account["ig_user_id_env"], account["token_env"],
-                                                        account["username"]))
+            print("warning: skipping @%s until %s and %s are set" % (account["username"], account["ig_user_id_env"],
+                                                                  account["token_env"]), file=sys.stderr)
+            return None
+        return ig_id, token
+
+    def bind_comment(self, config, holder, code):
+        for account in config["accounts"]:
+            creds = self.credentials(account)
+            if creds is None:
+                continue
+            ig_id, token = creds
+            found = find_bind_comment(ig_id, token, self.version, holder, code)
+            if found:
+                return found
+        return None
+
+    def posts(self, account, since):
+        creds = self.credentials(account)
+        if creds is None:
+            return
+        ig_id, token = creds
         for media in fetch_tagged(ig_id, token, self.version, since):
             yield media, lambda m=media: self._images(m, token)
 
@@ -302,6 +342,45 @@ def reject(queue, ref, reason, today):
     return item
 
 
+REQUEST_FIELD = "Signed request"
+
+
+def request_from_issue_body(body):
+    """The JSON request pasted in the issue form's "Signed request" field (untrusted text)."""
+    text = cl_field(body, REQUEST_FIELD).strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0]
+    if len(text) > 20000:
+        raise ValueError("request is too long")
+    return json.loads(text)
+
+
+def cl_field(body, label):
+    """Issue forms render each field as '### Label' followed by its value."""
+    out, cur = [], None
+    for line in (body or "").replace("\r\n", "\n").split("\n"):
+        if line.startswith("### "):
+            cur = line[4:].strip()
+        elif cur == label:
+            out.append(line)
+    return "\n".join(out)
+
+
+def apply_signed_request(ledger, request, config, source, today):
+    """Apply a bind (after finding its Instagram comment) or a spend. Returns the new entry."""
+    if isinstance(request, dict) and request.get("kind") == "bind":
+        holder = cl.normalize_handle(request.get("holder"))
+        att = request.get("attestation") or {}
+        code = cl.bind_code(holder, request.get("identity_id"), att.get("keyId"))
+        comment = source.bind_comment(config, holder, code)
+        if not comment:
+            raise ValueError("no comment by @%s with %s on our recent posts yet; comment it, then edit this issue"
+                             % (holder, code))
+        return cl.apply_request(ledger, request, comment, today)
+    return cl.apply_request(ledger, request, None, today)
+
+
 def find_ref(queue, prefix):
     hits = [i["post"] for i in queue["items"] if i["post"].startswith(prefix.lower())]
     if len(hits) != 1:
@@ -325,6 +404,7 @@ def main(argv):
     j = sub.add_parser("reject")
     j.add_argument("--post", required=True)
     j.add_argument("--reason", required=True)
+    sub.add_parser("request-from-event")
     args = ap.parse_args(argv)
 
     ledger, queue = cl.load(args.ledger), load_queue(args.queue)
@@ -349,6 +429,18 @@ def main(argv):
     elif args.cmd == "approve":
         e = approve(ledger, queue, find_ref(queue, args.post), args.bags, args.date)
         print("entry %d: minted %d Link(s) to @%s" % (e["serial"], e["bags"], e["holder"]))
+    elif args.cmd == "request-from-event":
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+            issue = json.load(f)["issue"]
+        with open(args.config, encoding="utf-8") as f:
+            config = json.load(f)
+        e = apply_signed_request(ledger, request_from_issue_body(issue.get("body")), config,
+                                 GraphSource(config.get("graph_version", "v25.0")), args.date)
+        out = os.environ.get("GITHUB_OUTPUT")
+        if out:
+            with open(out, "a", encoding="utf-8") as f:
+                f.write("kind=%s\nholder=%s\nserial=%d\n" % (e["kind"], e["holder"], e["serial"]))
+        print("entry %d: %s for @%s" % (e["serial"], e["kind"], e["holder"]))
     elif args.cmd == "reject":
         i = reject(queue, find_ref(queue, args.post), args.reason, args.date)
         print("rejected @%s's post" % i["holder"])
