@@ -1,0 +1,12 @@
+{
+  "since": "2026-12-19",
+  "graph_version": "v25.0",
+  "model": "claude-opus-5-5",
+  "accounts": [
+    {
+      "username": "ebayednoob_ai",
+      "ig_user_id_env": "IG_USER_ID_EBAYEDNOOB_AI",
+      "token_env": "IG_TOKEN_EBAYEDNOOB_AI"
+    }
+  ]
+}
