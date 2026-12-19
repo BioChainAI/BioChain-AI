@@ -1,0 +1,9 @@
+{
+  "spec": "CLEANUP-LINK-1",
+  "chain": "biochain-validation-1",
+  "accounts": [
+    "ebayednoob_ai"
+  ],
+  "entries": [],
+  "root": "0000000000000000000000000000000000000000000000000000000000000000"
+}

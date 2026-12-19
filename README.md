@@ -24,6 +24,7 @@ implementation and is never modified.
 | Explore language as geometry in 3D (letters, words, verse tiles, the books on the Abrahamic Cube, the five modes), or find the root version of that explorer | [`scripture-geometry-explorer/`](scripture-geometry-explorer/README.md) — the root copy and its version ledger `VERSION.json`; SHD-CCP and Ebayednoob hold pinned copies |
 | See how BioChain AI and the SHD-CCP protocol link up: two agents share one 64-bit seed and exchange only 8-byte delta opcodes (an interactive illustration) | [`biochain-shd-ccp-visualizer/`](biochain-shd-ccp-visualizer/README.md) — the root copy and its version ledger `VERSION.json`; SHD-CCP holds a pinned copy |
 | Join BioChain AI development on Discord | the **Developer hub** on the landing page ([`index.html#devhub`](https://biochainai.github.io/BioChain-AI/#devhub)): the invite appears after a short check on the 64-bit SHD-CCP cube (`src/util/devhub-gate.js`). The invite is sealed in the page, never written as plain text; to change it, run `node tools/seal-invite.mjs <invite URL>` and paste the printed value into `data-sealed` |
+| Earn Cleanup Links (1 bag of trash = 1 Link) by tagging @ebayednoob_ai in a cleanup photo, or run the nightly bag counter and its ledger | [`cleanup/`](cleanup/README.md) — the program, the nightly Instagram ingest and the SHA3 hash-chained ledger |
 | Donate, or issue a donor's Founder Link (tiers $10, $50, $100, $500+) | [`founders/`](founders/README.md) — the program, the claim flow and the hash-chained registry |
 
 ## Architecture (four layers)

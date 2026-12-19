@@ -1,0 +1,76 @@
+# Cleanup Links: every night, read the Instagram posts that tag our accounts, count the trash
+# bags in each photo, and open a pull request that adds the new Links to cleanup/ledger.json.
+# See cleanup/README.md.
+#
+# Safety:
+#   - Nothing is merged automatically. Links count once a maintainer merges the pull request.
+#   - Post data (usernames, photos) is untrusted. It never reaches a shell command; only the
+#     Python tool reads it, and only the run's totals reach the pull request text.
+#   - Secrets are passed by name to the one step that needs them, never echoed.
+#   - Needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
+# Actions are pinned to commits (the tag in the comment), as in biochain-ci.yml.
+name: Cleanup Links nightly
+
+on:
+  schedule:
+    - cron: "0 7 * * *"          # 07:00 UTC: 11 PM Pacific, 2 AM Eastern
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-links
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    name: Count tagged trash bags and propose new Links
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install the vision and image libraries
+        run: python3 -m pip install --disable-pip-version-check "anthropic==2.23.0" "pillow==13.0.0"
+      - name: Read tagged posts and count bags
+        id: run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IG_USER_ID_EBAYEDNOOB_AI: ${{ secrets.IG_USER_ID_EBAYEDNOOB_AI }}
+          IG_TOKEN_EBAYEDNOOB_AI: ${{ secrets.IG_TOKEN_EBAYEDNOOB_AI }}
+        run: python3 -B -I tools/cleanup_ingest.py run
+      - name: Verify the ledger
+        run: |
+          python3 -B -I protocol/cleanup_links.py verify --ledger cleanup/ledger.json
+          python3 -B -I protocol/cleanup_links.py
+      - name: Open the pull request
+        if: steps.run.outputs.minted != '0' || steps.run.outputs.queued != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          MINTED: ${{ steps.run.outputs.minted }}
+          QUEUED: ${{ steps.run.outputs.queued }}
+        run: |
+          day=$(date -u +%F)
+          branch="cleanup-links/$day-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add cleanup/ledger.json cleanup/queue.json
+          git commit -m "Cleanup Links for $day: $MINTED minted, $QUEUED post(s) for review"
+          git push origin "$branch"
+          body=$(printf 'Nightly Cleanup Links run for %s.\n\n- Links minted by the bag counter: %s\n- Posts waiting for a human: %s\n\nThe ledger verified in the workflow. Check the queue with `python3 tools/cleanup_ingest.py queue`, settle posts with `approve` or `reject` on this branch, then merge to issue the Links.' \
+            "$day" "$MINTED" "$QUEUED")
+          gh api "repos/$REPO/pulls" -f title="Cleanup Links for $day" \
+            -f head="$branch" -f base="$BASE" -f body="$body" --jq .html_url
