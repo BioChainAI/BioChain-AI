@@ -1,0 +1,91 @@
+# Cleanup Links requests: turns a signed bind or spend request from the issue form into a pull
+# request that appends it to cleanup/ledger.json. See cleanup/README.md.
+#
+# Safety:
+#   - The request authenticates itself: the holder's own P-256 key signs it, a spend carries the
+#     holder's next nonce, and a bind must also match an Instagram comment by that username.
+#     protocol/cleanup_links.py refuses anything that does not verify, overspends or replays.
+#   - The issue body is untrusted. It never reaches a shell; only the Python tool reads it from the
+#     event file. The Instagram token is used only to read comments on our own posts.
+#   - Nothing is merged automatically: a maintainer merges the pull request.
+#   - Needs "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
+# Actions are pinned to commits (the tag in the comment), as in biochain-ci.yml.
+name: Cleanup Links requests
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-links
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Verify a signed request and propose it
+    if: >-
+      contains(github.event.issue.labels.*.name, 'cleanup-request') &&
+      github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Apply the request
+        id: apply
+        env:
+          IG_USER_ID_EBAYEDNOOB_AI: ${{ secrets.IG_USER_ID_EBAYEDNOOB_AI }}
+          IG_TOKEN_EBAYEDNOOB_AI: ${{ secrets.IG_TOKEN_EBAYEDNOOB_AI }}
+          IG_USER_ID_ALI_NOVRUZOV: ${{ secrets.IG_USER_ID_ALI_NOVRUZOV }}
+          IG_TOKEN_ALI_NOVRUZOV: ${{ secrets.IG_TOKEN_ALI_NOVRUZOV }}
+        run: python3 -B -I tools/cleanup_ingest.py request-from-event 2> "$RUNNER_TEMP/error.txt"
+      - name: Say why it was refused
+        if: failure() && steps.apply.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          { echo "This request was not applied:"; echo; echo '```'; tail -c 600 "$RUNNER_TEMP/error.txt"; echo '```';
+            echo; echo "Fix it and edit this issue to try again."; } > "$RUNNER_TEMP/comment.md"
+          gh api "repos/$REPO/issues/$ISSUE/comments" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+      - name: Verify the ledger
+        run: |
+          python3 -B -I protocol/cleanup_links.py verify --ledger cleanup/ledger.json
+          python3 -B -I protocol/cleanup_links.py
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          ISSUE: ${{ github.event.issue.number }}
+          KIND: ${{ steps.apply.outputs.kind }}
+          HOLDER: ${{ steps.apply.outputs.holder }}
+          SERIAL: ${{ steps.apply.outputs.serial }}
+        run: |
+          branch="cleanup-request/issue-$ISSUE-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add cleanup/ledger.json
+          git commit -m "Cleanup Links entry $SERIAL: $KIND for @$HOLDER" -m "Closes #$ISSUE"
+          git push origin "$branch"
+          body=$(printf 'Adds ledger entry %s, a signed **%s** for @%s.\n\nCloses #%s\n\nThe signature, nonce and balance verified in the workflow. Merge to apply it.' \
+            "$SERIAL" "$KIND" "$HOLDER" "$ISSUE")
+          url=$(gh api "repos/$REPO/pulls" -f title="Cleanup Links: $KIND for @$HOLDER" \
+            -f head="$branch" -f base="$BASE" -f body="$body" --jq .html_url)
+          gh api "repos/$REPO/issues/$ISSUE/comments" \
+            -f body="Your request verified and is ready in $url. It is applied when that pull request is merged." >/dev/null
