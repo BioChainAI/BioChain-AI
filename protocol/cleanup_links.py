@@ -44,7 +44,7 @@ stored in the bind entry and its key id must be their fingerprint, so this file 
 signature with no network and no registry. P-256 is not post-quantum: the chain stays
 hash-only, and the signatures can move to ML-DSA once the platform's keys do.
 
-Each entry carries a 64-bit SHDCCP-EINSTEIN-1 tile (Form 2 CRT core = serial, stream_slot = 4
+Each entry carries a 64-bit SHDCCP-EINSTEIN-2 tile (Form 2 CRT core = serial, stream_slot = 4
 mint, 5 spend, 6 bind, the codes after the Founder Link tiers). The tile is a routing label;
 the SHA3 chain and root authenticate.
 
@@ -103,7 +103,7 @@ ATTEST_KEYS = {"key_vector", "epoch_token", "content_hash", "sig"}
 KEYS_BY_KIND = {"mint": MINT_KEYS, "spend": SPEND_KEYS, "bind": BIND_KEYS}
 LEDGER_KEYS = {"spec", "chain", "accounts", "entries", "root"}
 
-# ─── SHDCCP-EINSTEIN-1 tile, Form 2 (prime-triplet CRT), as in founder_links.py ──────────
+# ─── SHDCCP-EINSTEIN-2 tile, Form 2 (prime-triplet CRT), as in founder_links.py ──────────
 P1, P2, P3 = 881, 883, 887
 CRT_M = P1 * P2 * P3
 FORM_PRIME_TRIPLET_CRT = 2
@@ -113,7 +113,7 @@ def link_tile(serial, kind):
     if type(serial) is not int or not 1 <= serial < CRT_M:
         raise ValueError("serial out of range")
     core = ((serial % P1) << 20) | ((serial % P2) << 10) | (serial % P3)
-    return "0x%016x" % (core | (KIND_CODE[kind] << 36) | (FORM_PRIME_TRIPLET_CRT << 40))
+    return "0x%016x" % (core | (KIND_CODE[kind] << 36) | (FORM_PRIME_TRIPLET_CRT << 60))
 
 
 # ─── hashing ─────────────────────────────────────────────────────────────────
@@ -622,7 +622,7 @@ def main():
           == "K-00a569f694f7c38e6432e9f8")
     check("tiles: Form 2, kind code 4 (mint) / 5 (spend)",
           (int(m1["tile"], 16) >> 36) & 15 == 4 and (int(s1["tile"], 16) >> 36) & 15 == 5
-          and (int(m1["tile"], 16) >> 40) & 15 == 2, ", ".join(e["tile"] for e in led["entries"]))
+          and (int(m1["tile"], 16) >> 60) == 2, ", ".join(e["tile"] for e in led["entries"]))
 
     def refused(fn):
         snapshot = json.dumps(led)

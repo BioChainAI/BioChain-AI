@@ -18,9 +18,9 @@ The registry (founders/registry.json) is an append-only hash chain:
                                                an odd node is carried up unchanged)
 
 so rewriting or reordering an old entry breaks every later `prev` and the root. Each entry
-carries a 64-bit tile on the SHDCCP-EINSTEIN-1 fixed fields (BioChainAI/SHD-CCP-core
-spec/shdccp_einstein_v1.json): Form 2, prime-triplet CRT core = the serial, stream_slot = the
-tier code, every other field 0. The tile is a routing label, like a BIBLE-VERSE-1 reference
+carries a 64-bit tile on the SHDCCP-EINSTEIN-2 fixed fields (BioChainAI/SHD-CCP-core
+spec/shdccp_einstein_v2.json, Form ID at bits 60-63): Form 2, prime-triplet CRT core = the serial, stream_slot = the
+tier code, every other field 0. The tile is a routing label, like a verse reference
 tile; the SHA-256 chain and root are what authenticate.
 
 What is stored: serial, tier, date, chain id, the holder (a public GitHub handle, or a salted
@@ -73,7 +73,7 @@ ENTRY_KEYS = {"serial", "tier", "issued", "chain", "holder", "display_name", "id
               "source", "prev", "tile"}
 REGISTRY_KEYS = {"spec", "chain", "entries", "root"}
 
-# ─── SHDCCP-EINSTEIN-1 tile, Form 2 (prime-triplet CRT) ─────────────────────────
+# ─── SHDCCP-EINSTEIN-2 tile, Form 2 (prime-triplet CRT) ─────────────────────────
 P1, P2, P3 = 881, 883, 887
 CRT_M = P1 * P2 * P3                      # 690,017,701 serials
 FORM_PRIME_TRIPLET_CRT = 2
@@ -83,7 +83,7 @@ def founder_tile(serial, tier):
     if type(serial) is not int or not 1 <= serial < CRT_M:
         raise ValueError("serial out of range")
     core = ((serial % P1) << 20) | ((serial % P2) << 10) | (serial % P3)
-    return core | (TIER_CODE[tier] << 36) | (FORM_PRIME_TRIPLET_CRT << 40)
+    return core | (TIER_CODE[tier] << 36) | (FORM_PRIME_TRIPLET_CRT << 60)
 
 
 def tile_hex(serial, tier):
@@ -94,9 +94,9 @@ def decode_tile(word):
     """(serial, tier) from a tile; raises on anything that is not a FOUNDER-LINK-1 tile."""
     if type(word) is not int or not 0 <= word < 1 << 64:
         raise ValueError("tile must be uint64")
-    if (word >> 40) & 15 != FORM_PRIME_TRIPLET_CRT:
+    if word >> 60 != FORM_PRIME_TRIPLET_CRT:
         raise ValueError("not Form 2")
-    if word >> 44 or (word >> 30) & 0x3F:     # step_index..cycle_step, scale and core bits 30-31
+    if (word >> 40) & 0xFFFFF or (word >> 30) & 0x3F:     # step_index..cycle_step, scale and core bits 30-31
         raise ValueError("reserved tile bits set")
     code = (word >> 36) & 15
     if code >= len(TIERS):
@@ -350,6 +350,10 @@ def main():
     check("serial 690,017,700 still encodes; 690,017,701 does not",
           decode_tile(founder_tile(CRT_M - 1, "SILVER")) == (CRT_M - 1, "SILVER")
           and raises(lambda: founder_tile(CRT_M, "SILVER")))
+    check("the Form ID is the first hex digit, and an SHDCCP-EINSTEIN-1 tile is refused",
+          tile_hex(1, "SILVER")[2] == "2"
+          and all(raises(lambda b=b: decode_tile(founder_tile(1, "SILVER") | 1 << b)) for b in range(40, 60))
+          and raises(lambda: decode_tile(0x0000000000100401 | FORM_PRIME_TRIPLET_CRT << 40)))
 
     def tampered(mut):
         r = json.loads(json.dumps(reg))
