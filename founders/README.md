@@ -98,8 +98,8 @@ Commit the registry change on a branch and merge it through a pull request.
 | `identity_id` | Their BioChain AI identity, bound later, or `null` |
 | `source` | `github-sponsors` or `other` |
 | `prev` | SHA-256 of the previous entry (64 zeros for #1) |
-| `tile` | 64-bit SHDCCP-EINSTEIN-1 tile: Form 2 CRT core = serial, `stream_slot` = tier code |
+| `tile` | 64-bit SHDCCP-EINSTEIN-2 tile: Form 2 CRT core = serial, `stream_slot` = tier code |
 
-The tile uses the field layout of BioChainAI/SHD-CCP-core `spec/shdccp_einstein_v1.json`, the
-same layout the BIBLE-VERSE-1 profile targets. Like a verse tile, it is a label for routing and
+The tile uses the field layout of BioChainAI/SHD-CCP-core `spec/shdccp_einstein_v2.json`:
+the Form ID is at bits 60–63, so every tile starts with the hex digit 2. Like a verse tile, it is a label for routing and
 display; the SHA-256 chain and root authenticate.

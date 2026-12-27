@@ -94,7 +94,7 @@ The chain uses only hashes (SHA3-256), no RSA or elliptic-curve signatures, so n
 broken by Shor's algorithm. Grover's search halves a hash's preimage strength, which leaves 128
 bits for SHA3-256. The next step is to sign each merged root with a post-quantum signature
 (ML-DSA, FIPS 204) and to timestamp it (for example with OpenTimestamps); both belong to the
-genesis key ceremony and are not done yet. Each entry also carries a 64-bit SHDCCP-EINSTEIN-1 tile
+genesis key ceremony and are not done yet. Each entry also carries a 64-bit SHDCCP-EINSTEIN-2 tile
 (Form 2, CRT core = serial, `stream_slot` 4 for mint, 5 for spend) as its routing label.
 
 ## One-time setup
