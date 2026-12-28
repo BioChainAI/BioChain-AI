@@ -100,6 +100,7 @@ Commit the registry change on a branch and merge it through a pull request.
 | `prev` | SHA-256 of the previous entry (64 zeros for #1) |
 | `tile` | 64-bit SHDCCP-EINSTEIN-2 tile: Form 2 CRT core = serial, `stream_slot` = tier code |
 
-The tile uses the field layout of BioChainAI/SHD-CCP-core `spec/shdccp_einstein_v2.json`:
+The tile is layout 1 of the [twelve default kernel layouts](https://github.com/BioChainAI/SHD-CCP/blob/main/SHD-CCP_Kernel_Ontology/00_Ontology_Core/default_layouts.md),
+specified in BioChainAI/SHD-CCP-core `spec/shdccp_einstein_v2.json`:
 the Form ID is at bits 60–63, so every tile starts with the hex digit 2. Like a verse tile, it is a label for routing and
 display; the SHA-256 chain and root authenticate.

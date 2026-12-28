@@ -95,7 +95,8 @@ broken by Shor's algorithm. Grover's search halves a hash's preimage strength, w
 bits for SHA3-256. The next step is to sign each merged root with a post-quantum signature
 (ML-DSA, FIPS 204) and to timestamp it (for example with OpenTimestamps); both belong to the
 genesis key ceremony and are not done yet. Each entry also carries a 64-bit SHDCCP-EINSTEIN-2 tile
-(Form 2, CRT core = serial, `stream_slot` 4 for mint, 5 for spend) as its routing label.
+(Form 2, CRT core = serial, `stream_slot` 4 for mint, 5 for spend) as its routing label. It is
+layout 1 of the [twelve default kernel layouts](https://github.com/BioChainAI/SHD-CCP/blob/main/SHD-CCP_Kernel_Ontology/00_Ontology_Core/default_layouts.md).
 
 ## One-time setup
 
